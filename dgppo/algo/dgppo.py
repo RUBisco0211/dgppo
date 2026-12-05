@@ -133,6 +133,19 @@ class DGPPO(InforMARLLagr):
         Vh, _ = self.Vh.get_value(params["Vh"], graph, rnn_state)
         return Vh
 
+    def safety_advantage(self, values, next_values, task_advantage, step):
+        # Original DGPPO safety update. Keep this method unchanged for the baseline.
+        cbf_deriv = (next_values - values) / self._env.dt + self.alpha * values
+        cbf_advantage = jnp.maximum(cbf_deriv + self.cbf_eps, 0)
+        is_safe = (cbf_deriv <= 0).min(axis=-1)
+        safe_data = is_safe.mean()
+        advantage = jnp.where(is_safe, task_advantage, jnp.zeros_like(task_advantage))
+        if self.cbf_schedule:
+            advantage += cbf_advantage.max(axis=-1) * self.cbf_schedule_fn(step)
+        else:
+            advantage += cbf_advantage.max(axis=-1) * self.cbf_weight
+        return -advantage, safe_data, {}
+
     def update(self, rollout: Rollout, step: int) -> dict:
         key, self.key = jr.split(self.key)
 
@@ -242,21 +255,8 @@ class DGPPO(InforMARLLagr):
         bT_Al = (bT_Al - bT_Al.mean(axis=1, keepdims=True)) / (bT_Al.std(axis=1, keepdims=True) + 1e-8)
         bTa_Al = bT_Al[:, :, None].repeat(self.n_agents, axis=-1)
 
-        # safety advantage
-        bTah_cbf_deriv = (bTp1ah_Vh[:, 1:] - bTah_Vh) / self._env.dt + self.alpha * bTah_Vh
-        bTah_Acbf = jnp.maximum(bTah_cbf_deriv + self.cbf_eps, 0)
-
-        # merge advantage
-        bTa_is_safe = (bTah_cbf_deriv <= 0).min(axis=-1)
-        safe_data = bTa_is_safe.mean()
-        bTa_A = jnp.where(bTa_is_safe, bTa_Al, jnp.zeros_like(bTa_Al))
-        if self.cbf_schedule:
-            bTa_A += bTah_Acbf.max(axis=-1) * self.cbf_schedule_fn(step)
-        else:
-            bTa_A += bTah_Acbf.max(axis=-1) * self.cbf_weight
-
-        # reverse advantage
-        bTa_A = -bTa_A
+        bTa_A, safe_data, safety_info = self.safety_advantage(
+            bTah_Vh, bTp1ah_Vh[:, 1:], bTa_Al, step)
 
         # calculate Vh for deterministic policy
         bTah_Vh_det = jax.vmap(jax.vmap(ft.partial(
@@ -289,7 +289,7 @@ class DGPPO(InforMARLLagr):
         )
 
         # get training info of the last PPO epoch
-        info = jtu.tree_map(lambda x: x[-1], info) | {'eval/safe_data': safe_data}
+        info = jtu.tree_map(lambda x: x[-1], info) | {'eval/safe_data': safe_data} | safety_info
 
         return Vl_train_state, Vh_train_state, policy_train_state, info
 
@@ -301,7 +301,7 @@ class DGPPO(InforMARLLagr):
             bT_rnn_states: Array,
             rnn_chunk_ids: Array
     ) -> Tuple[TrainState, dict]:
-        bcT_rollout = jax.tree_map(lambda x: x[:, rnn_chunk_ids], det_rollout)  # (n_env, n_chunk, T, ...)
+        bcT_rollout = jax.tree_util.tree_map(lambda x: x[:, rnn_chunk_ids], det_rollout)  # (n_env, n_chunk, T, ...)
         bcTah_Qh_det = bTah_Qh_det[:, rnn_chunk_ids]
 
         def get_loss(Vh_params):
