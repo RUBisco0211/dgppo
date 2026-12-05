@@ -1,0 +1,730 @@
+{
+  "algorithm": "compositional_local_dgppo",
+  "area_size": 1.5,
+  "checkpoint": "100001",
+  "cost_mean": 0.5520813576877117,
+  "environment": "MPELine",
+  "episode_count": 64,
+  "episode_steps": 128,
+  "episodes": [
+    {
+      "cost": 0.0,
+      "final_nearest_goal_distances": [
+        0.006733936257660389,
+        0.01316140778362751,
+        0.010012498125433922
+      ],
+      "index": 0,
+      "reward": -0.16343486309051514,
+      "unsafe_agents": 0
+    },
+    {
+      "cost": 12.612412452697754,
+      "final_nearest_goal_distances": [
+        0.009312862530350685,
+        0.016973059624433517,
+        0.017276983708143234
+      ],
+      "index": 1,
+      "reward": -0.33085209131240845,
+      "unsafe_agents": 1
+    },
+    {
+      "cost": 0.0,
+      "final_nearest_goal_distances": [
+        0.007881224155426025,
+        0.020182717591524124,
+        0.0072208889760077
+      ],
+      "index": 2,
+      "reward": -0.25349798798561096,
+      "unsafe_agents": 0
+    },
+    {
+      "cost": 0.0,
+      "final_nearest_goal_distances": [
+        0.005105882417410612,
+        0.0035577155649662018,
+        0.006317599210888147
+      ],
+      "index": 3,
+      "reward": -0.19545215368270874,
+      "unsafe_agents": 0
+    },
+    {
+      "cost": 0.0,
+      "final_nearest_goal_distances": [
+        0.021967383101582527,
+        0.13438338041305542,
+        0.12313811480998993
+      ],
+      "index": 4,
+      "reward": -0.30831778049468994,
+      "unsafe_agents": 0
+    },
+    {
+      "cost": 0.0,
+      "final_nearest_goal_distances": [
+        0.003666092874482274,
+        0.001917279907502234,
+        0.024490486830472946
+      ],
+      "index": 5,
+      "reward": -0.16747179627418518,
+      "unsafe_agents": 0
+    },
+    {
+      "cost": 0.0,
+      "final_nearest_goal_distances": [
+        0.015503929927945137,
+        0.034244414418935776,
+        0.07070591300725937
+      ],
+      "index": 6,
+      "reward": -0.19331201910972595,
+      "unsafe_agents": 0
+    },
+    {
+      "cost": 0.0,
+      "final_nearest_goal_distances": [
+        0.020401086658239365,
+        0.004909551236778498,
+        0.014523545280098915
+      ],
+      "index": 7,
+      "reward": -0.19920778274536133,
+      "unsafe_agents": 0
+    },
+    {
+      "cost": 0.0,
+      "final_nearest_goal_distances": [
+        0.009931149892508984,
+        0.009925998747348785,
+        0.010323725640773773
+      ],
+      "index": 8,
+      "reward": -0.21012216806411743,
+      "unsafe_agents": 0
+    },
+    {
+      "cost": 0.0,
+      "final_nearest_goal_distances": [
+        0.00976849440485239,
+        0.007411221042275429,
+        0.008739855140447617
+      ],
+      "index": 9,
+      "reward": -0.11162017285823822,
+      "unsafe_agents": 0
+    },
+    {
+      "cost": 0.0,
+      "final_nearest_goal_distances": [
+        0.022860372439026833,
+        0.00929882563650608,
+        0.012918813154101372
+      ],
+      "index": 10,
+      "reward": -0.14795377850532532,
+      "unsafe_agents": 0
+    },
+    {
+      "cost": 0.0,
+      "final_nearest_goal_distances": [
+        0.014271309599280357,
+        0.19707268476486206,
+        0.03672437742352486
+      ],
+      "index": 11,
+      "reward": -0.4661330580711365,
+      "unsafe_agents": 0
+    },
+    {
+      "cost": 0.0,
+      "final_nearest_goal_distances": [
+        0.17298071086406708,
+        0.1485307514667511,
+        0.04320063441991806
+      ],
+      "index": 12,
+      "reward": -0.3298947811126709,
+      "unsafe_agents": 0
+    },
+    {
+      "cost": 0.0,
+      "final_nearest_goal_distances": [
+        0.07363517582416534,
+        0.13616980612277985,
+        0.019033558666706085
+      ],
+      "index": 13,
+      "reward": -0.29265549778938293,
+      "unsafe_agents": 0
+    },
+    {
+      "cost": 0.0,
+      "final_nearest_goal_distances": [
+        0.006378472782671452,
+        0.013639845885336399,
+        0.010240070521831512
+      ],
+      "index": 14,
+      "reward": -0.19579118490219116,
+      "unsafe_agents": 0
+    },
+    {
+      "cost": 0.0,
+      "final_nearest_goal_distances": [
+        0.006368384230881929,
+        0.006137921009212732,
+        0.025217479094862938
+      ],
+      "index": 15,
+      "reward": -0.15112267434597015,
+      "unsafe_agents": 0
+    },
+    {
+      "cost": 2.600882053375244,
+      "final_nearest_goal_distances": [
+        0.0016433449927717447,
+        0.012736357748508453,
+        0.023588674142956734
+      ],
+      "index": 16,
+      "reward": -0.12385708838701248,
+      "unsafe_agents": 1
+    },
+    {
+      "cost": 0.0,
+      "final_nearest_goal_distances": [
+        0.007970874197781086,
+        0.009939208626747131,
+        0.010148159228265285
+      ],
+      "index": 17,
+      "reward": -0.3610702157020569,
+      "unsafe_agents": 0
+    },
+    {
+      "cost": 0.0,
+      "final_nearest_goal_distances": [
+        0.00837438739836216,
+        0.004410560708492994,
+        0.008099661208689213
+      ],
+      "index": 18,
+      "reward": -0.06334114819765091,
+      "unsafe_agents": 0
+    },
+    {
+      "cost": 0.0,
+      "final_nearest_goal_distances": [
+        0.0750204399228096,
+        0.22102569043636322,
+        0.023261215537786484
+      ],
+      "index": 19,
+      "reward": -0.3340330123901367,
+      "unsafe_agents": 0
+    },
+    {
+      "cost": 0.0,
+      "final_nearest_goal_distances": [
+        0.008492531254887581,
+        0.01090989075601101,
+        0.017527127638459206
+      ],
+      "index": 20,
+      "reward": -0.15223121643066406,
+      "unsafe_agents": 0
+    },
+    {
+      "cost": 0.0,
+      "final_nearest_goal_distances": [
+        0.06990061700344086,
+        0.16003243625164032,
+        0.03196321055293083
+      ],
+      "index": 21,
+      "reward": -0.30997908115386963,
+      "unsafe_agents": 0
+    },
+    {
+      "cost": 0.0,
+      "final_nearest_goal_distances": [
+        0.008599524386227131,
+        0.007042494602501392,
+        0.0090603893622756
+      ],
+      "index": 22,
+      "reward": -0.2573765516281128,
+      "unsafe_agents": 0
+    },
+    {
+      "cost": 0.0,
+      "final_nearest_goal_distances": [
+        0.014084164053201675,
+        0.016309162601828575,
+        0.012827223166823387
+      ],
+      "index": 23,
+      "reward": -0.2721560001373291,
+      "unsafe_agents": 0
+    },
+    {
+      "cost": 0.0,
+      "final_nearest_goal_distances": [
+        0.003479423699900508,
+        0.003911789506673813,
+        0.01816765032708645
+      ],
+      "index": 24,
+      "reward": -0.22024020552635193,
+      "unsafe_agents": 0
+    },
+    {
+      "cost": 2.0217361450195312,
+      "final_nearest_goal_distances": [
+        0.019573990255594254,
+        0.16237108409404755,
+        0.13090860843658447
+      ],
+      "index": 25,
+      "reward": -0.34752774238586426,
+      "unsafe_agents": 1
+    },
+    {
+      "cost": 0.0,
+      "final_nearest_goal_distances": [
+        0.012997003272175789,
+        0.01494176872074604,
+        0.007613125257194042
+      ],
+      "index": 26,
+      "reward": -0.1673940122127533,
+      "unsafe_agents": 0
+    },
+    {
+      "cost": 0.0,
+      "final_nearest_goal_distances": [
+        0.08879287540912628,
+        0.36078163981437683,
+        0.016019072383642197
+      ],
+      "index": 27,
+      "reward": -0.3509913682937622,
+      "unsafe_agents": 0
+    },
+    {
+      "cost": 0.0,
+      "final_nearest_goal_distances": [
+        0.0019859785679727793,
+        0.014875548891723156,
+        0.021016430109739304
+      ],
+      "index": 28,
+      "reward": -0.27755555510520935,
+      "unsafe_agents": 0
+    },
+    {
+      "cost": 0.0,
+      "final_nearest_goal_distances": [
+        0.008744283579289913,
+        0.012041421607136726,
+        0.012181448750197887
+      ],
+      "index": 29,
+      "reward": -0.13216575980186462,
+      "unsafe_agents": 0
+    },
+    {
+      "cost": 0.0,
+      "final_nearest_goal_distances": [
+        0.00983120035380125,
+        0.007756424136459827,
+        0.030948318541049957
+      ],
+      "index": 30,
+      "reward": -0.20229670405387878,
+      "unsafe_agents": 0
+    },
+    {
+      "cost": 0.0,
+      "final_nearest_goal_distances": [
+        0.07298590242862701,
+        0.029626203700900078,
+        0.009604524821043015
+      ],
+      "index": 31,
+      "reward": -0.3205459713935852,
+      "unsafe_agents": 0
+    },
+    {
+      "cost": 0.0,
+      "final_nearest_goal_distances": [
+        0.01065303385257721,
+        0.028481077402830124,
+        0.012940071523189545
+      ],
+      "index": 32,
+      "reward": -0.2373359203338623,
+      "unsafe_agents": 0
+    },
+    {
+      "cost": 0.0,
+      "final_nearest_goal_distances": [
+        0.01905834674835205,
+        0.018297135829925537,
+        0.012828432023525238
+      ],
+      "index": 33,
+      "reward": -0.24075211584568024,
+      "unsafe_agents": 0
+    },
+    {
+      "cost": 0.0,
+      "final_nearest_goal_distances": [
+        0.030807463452219963,
+        0.006135141476988792,
+        0.006117463577538729
+      ],
+      "index": 34,
+      "reward": -0.2295927107334137,
+      "unsafe_agents": 0
+    },
+    {
+      "cost": 0.0,
+      "final_nearest_goal_distances": [
+        0.012604701332747936,
+        0.015316602773964405,
+        0.01104630809277296
+      ],
+      "index": 35,
+      "reward": -0.25638526678085327,
+      "unsafe_agents": 0
+    },
+    {
+      "cost": 0.0,
+      "final_nearest_goal_distances": [
+        0.01166325993835926,
+        0.01543112751096487,
+        0.0055337208323180676
+      ],
+      "index": 36,
+      "reward": -0.1425289511680603,
+      "unsafe_agents": 0
+    },
+    {
+      "cost": 0.0,
+      "final_nearest_goal_distances": [
+        0.06982015073299408,
+        0.0584070160984993,
+        0.01155250146985054
+      ],
+      "index": 37,
+      "reward": -0.3447648882865906,
+      "unsafe_agents": 0
+    },
+    {
+      "cost": 0.0,
+      "final_nearest_goal_distances": [
+        0.00817160028964281,
+        0.004083998966962099,
+        0.011971581727266312
+      ],
+      "index": 38,
+      "reward": -0.19163165986537933,
+      "unsafe_agents": 0
+    },
+    {
+      "cost": 0.0,
+      "final_nearest_goal_distances": [
+        0.00014520646072924137,
+        0.013591074384748936,
+        0.030559251084923744
+      ],
+      "index": 39,
+      "reward": -0.15422573685646057,
+      "unsafe_agents": 0
+    },
+    {
+      "cost": 0.0,
+      "final_nearest_goal_distances": [
+        0.011663133278489113,
+        0.01037503406405449,
+        0.007587440777570009
+      ],
+      "index": 40,
+      "reward": -0.15021131932735443,
+      "unsafe_agents": 0
+    },
+    {
+      "cost": 0.0,
+      "final_nearest_goal_distances": [
+        0.003993322607129812,
+        0.004183663055300713,
+        0.0044700102880597115
+      ],
+      "index": 41,
+      "reward": -0.0794469341635704,
+      "unsafe_agents": 0
+    },
+    {
+      "cost": 6.7691650390625,
+      "final_nearest_goal_distances": [
+        0.010341507382690907,
+        0.012502721510827541,
+        0.02020609751343727
+      ],
+      "index": 42,
+      "reward": -0.17666105926036835,
+      "unsafe_agents": 1
+    },
+    {
+      "cost": 0.0,
+      "final_nearest_goal_distances": [
+        0.020953193306922913,
+        0.004880952183157206,
+        0.003804770763963461
+      ],
+      "index": 43,
+      "reward": -0.1469738483428955,
+      "unsafe_agents": 0
+    },
+    {
+      "cost": 0.0,
+      "final_nearest_goal_distances": [
+        0.003942183218896389,
+        0.005722614470869303,
+        0.014831542037427425
+      ],
+      "index": 44,
+      "reward": -0.09575951099395752,
+      "unsafe_agents": 0
+    },
+    {
+      "cost": 0.0,
+      "final_nearest_goal_distances": [
+        0.009527341462671757,
+        0.007086962927132845,
+        0.008083665743470192
+      ],
+      "index": 45,
+      "reward": -0.11931116878986359,
+      "unsafe_agents": 0
+    },
+    {
+      "cost": 0.0,
+      "final_nearest_goal_distances": [
+        0.009292390197515488,
+        0.02380215749144554,
+        0.002707131439819932
+      ],
+      "index": 46,
+      "reward": -0.18838946521282196,
+      "unsafe_agents": 0
+    },
+    {
+      "cost": 0.0,
+      "final_nearest_goal_distances": [
+        0.012133575975894928,
+        0.004816553555428982,
+        0.008018716238439083
+      ],
+      "index": 47,
+      "reward": -0.15239045023918152,
+      "unsafe_agents": 0
+    },
+    {
+      "cost": 0.0,
+      "final_nearest_goal_distances": [
+        0.13160128891468048,
+        0.07414039224386215,
+        0.01830434985458851
+      ],
+      "index": 48,
+      "reward": -0.3065265417098999,
+      "unsafe_agents": 0
+    },
+    {
+      "cost": 4.020915985107422,
+      "final_nearest_goal_distances": [
+        0.010107390582561493,
+        0.0026532644405961037,
+        0.012233059853315353
+      ],
+      "index": 49,
+      "reward": -0.15401621162891388,
+      "unsafe_agents": 1
+    },
+    {
+      "cost": 0.0,
+      "final_nearest_goal_distances": [
+        0.010146966204047203,
+        0.007023094221949577,
+        0.0029462294187396765
+      ],
+      "index": 50,
+      "reward": -0.13148626685142517,
+      "unsafe_agents": 0
+    },
+    {
+      "cost": 0.0,
+      "final_nearest_goal_distances": [
+        0.007611643522977829,
+        0.010927761904895306,
+        0.00607187720015645
+      ],
+      "index": 51,
+      "reward": -0.20763689279556274,
+      "unsafe_agents": 0
+    },
+    {
+      "cost": 0.0,
+      "final_nearest_goal_distances": [
+        0.005048722960054874,
+        0.007734134793281555,
+        0.002445504767820239
+      ],
+      "index": 52,
+      "reward": -0.09463628381490707,
+      "unsafe_agents": 0
+    },
+    {
+      "cost": 0.0,
+      "final_nearest_goal_distances": [
+        0.0005719980108551681,
+        0.006843602750450373,
+        0.016959019005298615
+      ],
+      "index": 53,
+      "reward": -0.10275015234947205,
+      "unsafe_agents": 0
+    },
+    {
+      "cost": 0.0,
+      "final_nearest_goal_distances": [
+        0.006461451295763254,
+        0.008285864256322384,
+        0.013893107883632183
+      ],
+      "index": 54,
+      "reward": -0.1431533843278885,
+      "unsafe_agents": 0
+    },
+    {
+      "cost": 0.0,
+      "final_nearest_goal_distances": [
+        0.010893503203988075,
+        0.0034587394911795855,
+        0.008992491289973259
+      ],
+      "index": 55,
+      "reward": -0.14995211362838745,
+      "unsafe_agents": 0
+    },
+    {
+      "cost": 0.0,
+      "final_nearest_goal_distances": [
+        0.02275017462670803,
+        0.011735506355762482,
+        0.008661226369440556
+      ],
+      "index": 56,
+      "reward": -0.16935482621192932,
+      "unsafe_agents": 0
+    },
+    {
+      "cost": 0.0,
+      "final_nearest_goal_distances": [
+        0.0006878960994072258,
+        0.0154738062992692,
+        0.00951308012008667
+      ],
+      "index": 57,
+      "reward": -0.33286234736442566,
+      "unsafe_agents": 0
+    },
+    {
+      "cost": 4.209942817687988,
+      "final_nearest_goal_distances": [
+        0.012511569075286388,
+        0.02917741984128952,
+        0.01464772317558527
+      ],
+      "index": 58,
+      "reward": -0.18174389004707336,
+      "unsafe_agents": 1
+    },
+    {
+      "cost": 0.0,
+      "final_nearest_goal_distances": [
+        0.0060309311375021935,
+        0.0012785299913957715,
+        0.020029393956065178
+      ],
+      "index": 59,
+      "reward": -0.14850713312625885,
+      "unsafe_agents": 0
+    },
+    {
+      "cost": 3.0981523990631104,
+      "final_nearest_goal_distances": [
+        0.009567651897668839,
+        0.001916531240567565,
+        0.008800262585282326
+      ],
+      "index": 60,
+      "reward": -0.15313993394374847,
+      "unsafe_agents": 1
+    },
+    {
+      "cost": 0.0,
+      "final_nearest_goal_distances": [
+        0.05736292153596878,
+        0.14689257740974426,
+        0.011622742749750614
+      ],
+      "index": 61,
+      "reward": -0.2604866921901703,
+      "unsafe_agents": 0
+    },
+    {
+      "cost": 0.0,
+      "final_nearest_goal_distances": [
+        0.007762398570775986,
+        0.007521049119532108,
+        0.007063549943268299
+      ],
+      "index": 62,
+      "reward": -0.12748464941978455,
+      "unsafe_agents": 0
+    },
+    {
+      "cost": 0.0,
+      "final_nearest_goal_distances": [
+        0.0035305132623761892,
+        0.00866237934678793,
+        0.014991320669651031
+      ],
+      "index": 63,
+      "reward": -0.18040958046913147,
+      "unsafe_agents": 0
+    }
+  ],
+  "evaluation_agents": 3,
+  "final_goal_coverage_at_0.01": 0.4427083333333333,
+  "final_goal_coverage_at_0.03": 0.84375,
+  "final_goal_coverage_at_0.05": 0.8802083333333334,
+  "final_goal_coverage_at_0.10": 0.9322916666666666,
+  "full_line_count_at_0.01": 9,
+  "full_line_count_at_0.03": 48,
+  "full_line_count_at_0.05": 51,
+  "full_line_count_at_0.10": 54,
+  "obstacles": 3,
+  "reward_mean": -0.20875170826911926,
+  "safe_agent_fraction": 0.9635416666666666,
+  "seed": 1234,
+  "training_agents": 3,
+  "unsafe_episode_count": 7
+}

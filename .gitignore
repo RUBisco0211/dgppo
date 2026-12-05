@@ -3,4 +3,8 @@
 __pycache__/
 wandb
 logs
+runs/*
+!runs/*/
+runs/*/*
+!runs/*/eval-*.json
 *.egg-info
