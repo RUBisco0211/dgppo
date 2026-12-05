@@ -1,12 +1,11 @@
 import argparse
 import datetime
 import functools as ft
+import json
 import os
 import pathlib
 
-import ipdb
 import jax
-import jax.numpy as jnp
 import jax.random as jr
 import numpy as np
 import yaml
@@ -14,9 +13,7 @@ import yaml
 from dgppo.algo import make_algo
 from dgppo.env import make_env
 from dgppo.trainer.utils import test_rollout
-from dgppo.utils.graph import GraphsTuple
-from dgppo.utils.utils import jax_jit_np, jax_vmap
-from dgppo.utils.typing import Array
+from dgppo.utils.utils import jax_jit_np
 
 
 def test(args):
@@ -51,7 +48,13 @@ def test(args):
     model_path = os.path.join(path, "models")
     if args.step is None:
         models = os.listdir(model_path)
-        step = max([int(model) for model in models if model.isdigit()])
+        numeric_steps = [model for model in models if model.isdigit()]
+        if 'latest' in models:
+            step = 'latest'
+        elif numeric_steps:
+            step = max(numeric_steps, key=int)
+        else:
+            raise FileNotFoundError(f'No checkpoints in {model_path}')
     else:
         step = args.step
     print("step: ", step)
@@ -89,8 +92,9 @@ def test(args):
 
     # set up keys
     test_key = jr.PRNGKey(args.seed)
-    test_keys = jr.split(test_key, 1_000)[: args.epi]
-    test_keys = test_keys[args.offset:]
+    if args.epi <= 0 or args.offset < 0 or args.offset + args.epi > 1_000:
+        raise ValueError('Require 1 <= epi and 0 <= offset with offset + epi <= 1000')
+    test_keys = jr.split(test_key, 1_000)[args.offset:args.offset + args.epi]
 
     # create rollout function
     rollout_fn = ft.partial(test_rollout,
@@ -99,12 +103,6 @@ def test(args):
                             init_rnn_state,
                             stochastic=args.stochastic)
     rollout_fn = jax_jit_np(rollout_fn)
-
-    def unsafe_mask(graph_: GraphsTuple) -> Array:
-        cost = env.get_cost(graph_)
-        return jnp.any(cost >= 0.0, axis=-1)
-
-    is_unsafe_fn = jax_jit_np(jax_vmap(unsafe_mask))
 
     # test results
     rewards = []
@@ -115,12 +113,11 @@ def test(args):
 
     # test
     for i_epi in range(args.epi):
-        key_x0, _ = jr.split(test_keys[i_epi], 2)
-        rollout = rollout_fn(key_x0)
-        is_unsafes.append(is_unsafe_fn(rollout.graph))
+        rollout = rollout_fn(test_keys[i_epi])
+        is_unsafes.append(np.any(rollout.costs >= 1e-6, axis=-1))
 
         epi_reward = rollout.rewards.sum()
-        epi_cost = rollout.costs.max()
+        epi_cost = np.maximum(rollout.costs, 0).max(axis=-1).max(axis=-1).sum()
         rewards.append(epi_reward)
         costs.append(epi_cost)
         rollouts.append(rollout)
@@ -135,8 +132,32 @@ def test(args):
     print(
         f"reward: {np.mean(rewards):.3f}, min/max reward: {np.min(rewards):.3f}/{np.max(rewards):.3f}, "
         f"cost: {np.mean(costs):.3f}, min/max cost: {np.min(costs):.3f}/{np.max(costs):.3f}, "
-        f"safe_rate: {safe_mean * 100:.3f}%"
+        f"safe_rate: {safe_mean * 100:.3f}%, "
+        f"unsafe_episodes: {int(is_unsafe.any(axis=-1).sum())}/{args.epi}"
     )
+
+    if args.json_out is not None:
+        result = {
+            'algorithm': config.algo,
+            'checkpoint': str(step),
+            'environment': env.__class__.__name__,
+            'num_agents': num_agents,
+            'num_obstacles': env.params['n_obs'],
+            'episode_steps': env.max_episode_steps,
+            'seed': args.seed,
+            'offset': args.offset,
+            'episodes': args.epi,
+            'reward_mean': float(np.mean(rewards)),
+            'cost_mean': float(np.mean(costs)),
+            'unsafe_episodes': int(is_unsafe.any(axis=-1).sum()),
+            'unsafe_episode_rate': float(is_unsafe.any(axis=-1).mean()),
+            'unsafe_agent_rate': float(is_unsafe.mean()),
+            'episode_rewards': [float(x) for x in rewards],
+            'episode_costs': [float(x) for x in costs],
+        }
+        output = pathlib.Path(args.json_out)
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_text(json.dumps(result, indent=2, sort_keys=True) + '\n', encoding='utf-8')
 
     # save results
     if args.log:
@@ -168,7 +189,8 @@ def main():
     # custom arguments
     parser.add_argument("--no-video", action="store_true", default=False)
     parser.add_argument("--epi", type=int, default=5)
-    parser.add_argument("--step", type=int, default=None)
+    parser.add_argument("--step", type=str, default=None)
+    parser.add_argument("--json-out", type=str, default=None)
     parser.add_argument("--obs", type=int, default=None)
     parser.add_argument("--stochastic", action="store_true", default=False)
     parser.add_argument("--full-observation", action="store_true", default=False)
@@ -189,5 +211,4 @@ def main():
 
 
 if __name__ == "__main__":
-    with ipdb.launch_ipdb_on_exception():
-        main()
+    main()

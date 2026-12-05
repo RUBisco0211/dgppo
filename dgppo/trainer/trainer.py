@@ -1,5 +1,8 @@
 import wandb
 import os
+import json
+import pickle
+from pathlib import Path
 import numpy as np
 import jax
 import jax.random as jr
@@ -8,11 +11,39 @@ import jax.numpy as jnp
 
 from time import time
 from tqdm import tqdm
+from matplotlib.animation import writers
 
 from .data import Rollout
 from .utils import test_rollout
 from ..env import MultiAgentEnv
 from ..algo.base import Algorithm
+from ..utils.utils import tree_index
+
+
+def _scalar_metrics(values):
+    result = {}
+    for name, value in values.items():
+        array = np.asarray(value)
+        if array.size != 1:
+            raise ValueError(f'Metric {name} must be scalar, got shape {array.shape}')
+        result[name] = array.item()
+    return result
+
+
+def _rollout_metrics(rollout: Rollout, prefix: str):
+    rewards = np.asarray(rollout.rewards)
+    returns = rewards.sum(axis=1)
+    costs = np.asarray(rollout.costs)
+    positive = np.maximum(costs, 0.0)
+    return {
+        f'{prefix}/reward/episode_reward_min': float(returns.min()),
+        f'{prefix}/reward/episode_reward_mean': float(returns.mean()),
+        f'{prefix}/reward/episode_reward_max': float(returns.max()),
+        f'{prefix}/reward/reward_mean': float(rewards.mean()),
+        f'{prefix}/cost/cost_mean': float(positive.mean()),
+        f'{prefix}/cost/cost_max': float(positive.max()),
+        f'{prefix}/safety/unsafe_rate': float((costs.max(axis=tuple(range(1, costs.ndim))) >= 1e-6).mean()),
+    }
 
 
 class Trainer:
@@ -42,26 +73,45 @@ class Trainer:
         if Trainer._check_params(params):
             self.params = params
 
-        # make dir for the models
-        if save_log:
-            if not os.path.exists(log_dir):
-                os.mkdir(log_dir)
-            self.model_dir = os.path.join(log_dir, 'models')
-            if not os.path.exists(self.model_dir):
-                os.mkdir(self.model_dir)
-
-        wandb.login()
-        wandb.init(name=params['run_name'], project='dgppo', group=env.__class__.__name__, dir=self.log_dir)
-
         self.save_log = save_log
-
         self.steps = params['training_steps']
         self.eval_interval = params['eval_interval']
         self.eval_epi = params['eval_epi']
         self.save_interval = params['save_interval']
-
-        self.update_steps = 0
+        self.start_step = params.get('start_step', 0)
+        self.log_video = params.get('log_video', True)
+        self.video_dpi = params.get('video_dpi', 100)
+        self.update_steps = self.start_step
         self.key = jax.random.PRNGKey(seed)
+        self.best_eval_reward = -np.inf
+        resume_state = params.get('resume_state')
+        if resume_state is not None:
+            self.key = jnp.asarray(resume_state['trainer_key'])
+            self.update_steps = int(resume_state['update_steps'])
+            self.best_eval_reward = float(resume_state['best_eval_reward'])
+            np.random.set_state(resume_state['numpy_random_state'])
+            self.algo.key = jnp.asarray(resume_state['algo_key'])
+            for name, state in resume_state['algo_train_states'].items():
+                current = getattr(self.algo, name)
+                setattr(self.algo, name, current.replace(step=state['step'], opt_state=state['opt_state']))
+            if 'ah_lagr' in resume_state:
+                self.algo.ah_lagr = resume_state['ah_lagr']
+
+        # make dir for the models
+        if save_log:
+            os.makedirs(log_dir, exist_ok=True)
+            self.model_dir = os.path.join(log_dir, 'models')
+            os.makedirs(self.model_dir, exist_ok=True)
+            self.local_log = open(os.path.join(log_dir, 'training_metrics.jsonl'), 'a', encoding='utf-8')
+        else:
+            self.local_log = None
+
+        mode = params.get('wandb_mode', 'online')
+        if mode == 'online':
+            wandb.login()
+        self.wandb_run = wandb.init(name=params['run_name'], project='dgppo',
+                                    group=env.__class__.__name__,
+                                    dir=self.log_dir if save_log else None, mode=mode)
 
     @staticmethod
     def _check_params(params: dict) -> bool:
@@ -75,67 +125,132 @@ class Trainer:
         assert params['save_interval'] > 0, 'save_interval must be positive'
         return True
 
-    def train(self):
-        # record start time
-        start_time = time()
+    def _save(self, name: int, next_step: int):
+        self.algo.save(self.model_dir, name)
+        checkpoint_dir = Path(self.model_dir) / str(name)
+        states = {}
+        for attr in ('policy_train_state', 'Vl_train_state', 'Vh_train_state'):
+            if hasattr(self.algo, attr):
+                state = getattr(self.algo, attr)
+                states[attr] = {'step': state.step, 'opt_state': state.opt_state}
+        training_state = {
+            'format_version': 1, 'next_step': next_step,
+            'update_steps': self.update_steps,
+            'trainer_key': np.asarray(self.key),
+            'algo_key': np.asarray(self.algo.key),
+            'algo_train_states': states,
+            'numpy_random_state': np.random.get_state(),
+            'best_eval_reward': self.best_eval_reward,
+        }
+        if hasattr(self.algo, 'ah_lagr'):
+            training_state['ah_lagr'] = self.algo.ah_lagr
+        state_path = checkpoint_dir / 'trainer_state.pkl'
+        temporary_path = checkpoint_dir / 'trainer_state.pkl.tmp'
+        with temporary_path.open('wb') as file:
+            pickle.dump(training_state, file)
+        os.replace(temporary_path, state_path)
+        required = ['actor.pkl', 'Vl.pkl', 'trainer_state.pkl']
+        if hasattr(self.algo, 'Vh_train_state'):
+            required.append('Vh.pkl')
+        for filename in required:
+            if not (checkpoint_dir / filename).is_file():
+                raise OSError(f'Incomplete checkpoint: {checkpoint_dir / filename}')
+        (checkpoint_dir / f'latest_iter_{next_step:09d}.txt').touch()
 
-        # preprocess the rollout function
+    def _eval_video(self, rollouts, step):
+        if not self.save_log or not self.log_video:
+            return {}
+        extension = 'mp4' if writers.is_available('ffmpeg') else 'gif'
+        path = Path(self.log_dir) / 'videos' / f'eval_{step:09d}.{extension}'
+        path.parent.mkdir(exist_ok=True)
+        single = tree_index(rollouts, 0)
+        unsafe = np.asarray(single.costs).max(axis=-1) >= 1e-6
+        try:
+            self.env_test.render_video(single, path, unsafe, {}, dpi=self.video_dpi)
+            if not path.is_file() or path.stat().st_size == 0:
+                raise OSError(f'No video produced at {path}')
+            return {'eval/video': wandb.Video(str(path), format=extension)}
+        except (OSError, RuntimeError, ValueError, ImportError) as error:
+            tqdm.write(f'> Evaluation video unavailable: {error}')
+            return {}
+
+    def train(self):
+        start_time = time()
         init_rnn_state = self.algo.init_rnn_state
 
         def test_fn_single(params, key):
             act_fn = ft.partial(self.algo.act, params=params)
-            return test_rollout(
-                self.env_test,
-                act_fn,
-                init_rnn_state,
-                key
-            )
+            return test_rollout(self.env_test, act_fn, init_rnn_state, key)
 
-        test_fn = lambda params, keys: jax.vmap(ft.partial(test_fn_single, params))(keys)
-        test_fn = jax.jit(test_fn)
-
-        # start training
+        test_fn = jax.jit(lambda params, keys: jax.vmap(ft.partial(test_fn_single, params))(keys))
         test_key = jr.PRNGKey(self.seed)
         assert self.n_env_test <= 1_000, 'n_env_test must be less than or equal to 1_000'
         test_keys = jr.split(test_key, 1_000)[:self.n_env_test]
 
-        pbar = tqdm(total=self.steps, ncols=80)
-        for step in range(0, self.steps + 1):
-            # evaluate the algorithm
-            if step % self.eval_interval == 0:
-                eval_info = {}
-                test_rollouts: Rollout = test_fn(self.algo.params, test_keys)
-                total_reward = test_rollouts.rewards.sum(axis=-1)
-                reward_min, reward_max = total_reward.min(), total_reward.max()
-                reward_mean = np.mean(total_reward)
-                reward_final = np.mean(test_rollouts.rewards[:, -1])
-                cost = jnp.maximum(test_rollouts.costs, 0.0).max(axis=-1).max(axis=-1).sum(axis=-1).mean()
-                unsafe_frac = np.mean(test_rollouts.costs.max(axis=-1).max(axis=-2) >= 1e-6)
-                eval_info = eval_info | {
-                    "eval/reward": reward_mean,
-                    "eval/reward_final": reward_final,
-                    "eval/cost": cost,
-                    "eval/unsafe_frac": unsafe_frac,
-                }
-                time_since_start = time() - start_time
-                eval_verbose = (f'step: {step:3}, time: {time_since_start:5.0f}s, reward: {reward_mean:9.4f}, '
-                                f'min/max reward: {reward_min:7.2f}/{reward_max:7.2f}, cost: {cost:8.4f}, '
-                                f'unsafe_frac: {unsafe_frac:6.2f}')
-                tqdm.write(eval_verbose)
-                wandb.log(eval_info, step=self.update_steps)
+        pbar = tqdm(total=self.steps + 1, initial=self.start_step, ncols=80)
+        try:
+            for step in range(self.start_step, self.steps + 1):
+                iteration_start = time()
+                metrics = {'counters/iter': step, 'counters/update': self.update_steps}
+                media = {}
 
-            # save the model
-            if self.save_log and step % self.save_interval == 0:
-                self.algo.save(os.path.join(self.model_dir), step)
+                if step % self.eval_interval == 0:
+                    eval_start = time()
+                    test_rollouts: Rollout = test_fn(self.algo.params, test_keys)
+                    total_reward = test_rollouts.rewards.sum(axis=-1)
+                    reward_min, reward_max = total_reward.min(), total_reward.max()
+                    reward_mean = np.mean(total_reward)
+                    reward_final = np.mean(test_rollouts.rewards[:, -1])
+                    cost = jnp.maximum(test_rollouts.costs, 0.0).max(axis=-1).max(axis=-1).sum(axis=-1).mean()
+                    unsafe_frac = np.mean(test_rollouts.costs.max(axis=-1).max(axis=-2) >= 1e-6)
+                    metrics.update({
+                        'eval/reward': reward_mean, 'eval/reward_final': reward_final,
+                        'eval/cost': cost, 'eval/unsafe_frac': unsafe_frac,
+                    })
+                    metrics.update(_rollout_metrics(test_rollouts, 'eval'))
+                    self.best_eval_reward = max(self.best_eval_reward, float(reward_mean))
+                    metrics['eval/reward/best_episode_reward_mean'] = self.best_eval_reward
+                    elapsed = time() - start_time
+                    tqdm.write(f'step: {step:3}, time: {elapsed:5.0f}s, reward: {reward_mean:9.4f}, '
+                               f'min/max reward: {reward_min:7.2f}/{reward_max:7.2f}, '
+                               f'cost: {cost:8.4f}, unsafe_frac: {unsafe_frac:6.2f}')
+                    media = self._eval_video(test_rollouts, step)
+                    metrics['time/evaluation_sec'] = time() - eval_start
 
-            # collect rollouts
-            key_x0, self.key = jax.random.split(self.key)
-            key_x0 = jax.random.split(key_x0, self.n_env_train)
-            rollouts = self.algo.collect(self.algo.params, key_x0)
+                if self.save_log and step % self.save_interval == 0:
+                    save_start = time()
+                    self._save(step, step)
+                    metrics['time/checkpoint_sec'] = time() - save_start
 
-            # update the algorithm
-            update_info = self.algo.update(rollouts, step)
-            wandb.log(update_info, step=self.update_steps)
-            self.update_steps += 1
+                collect_start = time()
+                key_x0, self.key = jax.random.split(self.key)
+                key_x0 = jax.random.split(key_x0, self.n_env_train)
+                rollouts = self.algo.collect(self.algo.params, key_x0)
+                metrics.update(_rollout_metrics(rollouts, 'collection'))
+                metrics['time/collection_sec'] = time() - collect_start
 
-            pbar.update(1)
+                train_start = time()
+                update_info = self.algo.update(rollouts, step)
+                metrics.update(update_info)
+                metrics['time/training_sec'] = time() - train_start
+                metrics['time/iteration_sec'] = time() - iteration_start
+                current_frames = self.n_env_train * self.env.max_episode_steps
+                metrics['counters/current_frames'] = current_frames
+                metrics['counters/total_frames'] = (step + 1) * current_frames
+                scalar_metrics = _scalar_metrics(metrics)
+                if self.local_log is not None:
+                    self.local_log.write(json.dumps(scalar_metrics, sort_keys=True) + '\n')
+                    self.local_log.flush()
+                wandb.log(scalar_metrics | media, step=self.update_steps)
+                self.update_steps += 1
+                pbar.set_postfix(reward=f'{metrics["collection/reward/episode_reward_mean"]:.3f}',
+                                 loss=f'{float(np.asarray(update_info.get("policy/loss", np.nan))):.3f}')
+                pbar.update(1)
+
+            if self.save_log:
+                self._save(self.steps + 1, self.steps + 1)
+        finally:
+            pbar.close()
+            if self.local_log is not None:
+                self.local_log.close()
+            wandb.finish()

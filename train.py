@@ -1,7 +1,8 @@
 import argparse
 import datetime
 import os
-import ipdb
+import pickle
+from pathlib import Path
 import numpy as np
 import wandb
 import yaml
@@ -12,17 +13,34 @@ from dgppo.trainer.trainer import Trainer
 from dgppo.trainer.utils import is_connected
 
 
+def _resume_checkpoint(resume_dir, resume_step):
+    path = Path(resume_dir).expanduser()
+    if (path / 'actor.pkl').is_file():
+        return path.parent, path.name
+    model_dir = path / 'models' if (path / 'models').is_dir() else path
+    if resume_step == 'latest':
+        checkpoints = [p for p in model_dir.iterdir() if p.is_dir() and p.name.isdigit()]
+        if not checkpoints:
+            raise ValueError(f'No numbered checkpoint in {model_dir}')
+        resume_step = max(checkpoints, key=lambda p: int(p.name)).name
+    return model_dir, str(resume_step)
+
+
 def train(args):
     print(f"> Running train.py {args}")
+    if args.cbf_schedule_steps is not None and args.cbf_schedule_steps <= 0:
+        raise ValueError('--cbf-schedule-steps must be positive')
 
     # set up environment variables and seed
     os.environ["XLA_PYTHON_CLIENT_PREALLOCATE"] = "false"
-    if not is_connected():
-        os.environ["WANDB_MODE"] = "offline"
+    wandb_mode = args.wandb_mode
+    if wandb_mode == 'auto':
+        wandb_mode = 'online' if is_connected() else 'offline'
     np.random.seed(args.seed)
     if args.debug:
-        os.environ["WANDB_MODE"] = "disabled"
+        wandb_mode = 'disabled'
         os.environ["JAX_DISABLE_JIT"] = "True"
+    os.environ["WANDB_MODE"] = wandb_mode
 
     # create environments
     env = make_env(
@@ -71,10 +89,35 @@ def train(args):
         clip_eps=args.clip_eps,
         lagr_init=args.lagr_init,
         lr_lagr=args.lr_lagr,
-        train_steps=args.steps,
+        train_steps=(args.cbf_schedule_steps if args.cbf_schedule_steps is not None
+                     else args.steps),
         cbf_schedule=not args.no_cbf_schedule,
-        cost_schedule=args.cost_schedule
+        cost_schedule=args.cost_schedule,
+        gate_warmup_steps=args.gate_warmup_steps,
     )
+
+    start_step = 0
+    resume_state = None
+    if args.resume_dir is not None:
+        model_dir, checkpoint_name = _resume_checkpoint(args.resume_dir, args.resume_step)
+        checkpoint_dir = model_dir / checkpoint_name
+        if not checkpoint_dir.is_dir():
+            raise FileNotFoundError(checkpoint_dir)
+        algo.load(str(model_dir), checkpoint_name)
+        state_path = checkpoint_dir / 'trainer_state.pkl'
+        if state_path.is_file():
+            with state_path.open('rb') as file:
+                resume_state = pickle.load(file)
+            if resume_state.get('format_version') != 1:
+                raise ValueError('Unsupported trainer checkpoint format')
+            start_step = int(resume_state['next_step'])
+        elif checkpoint_name.isdigit():
+            start_step = int(checkpoint_name)
+            print('> Legacy checkpoint: weights restored; optimizer and RNG state unavailable.')
+        else:
+            raise ValueError('Checkpoint has no iteration counter')
+        if start_step > args.steps + 1:
+            raise ValueError('Checkpoint is beyond requested --steps')
 
     # Generate a 4 letter random identifier for the run.
     rng_ = np.random.default_rng()
@@ -101,7 +144,12 @@ def train(args):
         "training_steps": args.steps,
         "eval_interval": args.eval_interval,
         "eval_epi": args.eval_epi,
-        "save_interval": args.save_interval
+        "save_interval": args.save_interval,
+        "wandb_mode": wandb_mode,
+        "log_video": not args.no_video and not args.debug,
+        "video_dpi": args.video_dpi,
+        "start_step": start_step,
+        "resume_state": resume_state,
     }
 
     # create trainer
@@ -119,8 +167,9 @@ def train(args):
     )
 
     # save config
-    wandb.config.update(args)
-    wandb.config.update(algo.config, allow_val_change=True)
+    if trainer.wandb_run is not None:
+        trainer.wandb_run.config.update(vars(args), allow_val_change=True)
+        trainer.wandb_run.config.update(algo.config, allow_val_change=True)
     if not args.debug:
         with open(f"{log_dir}/config.yaml", "w") as f:
             yaml.dump(args, f)
@@ -136,7 +185,11 @@ def main():
     # required arguments
     parser.add_argument("--env", type=str, required=True)
     parser.add_argument("-n", "--num-agents", type=int, required=True)
-    parser.add_argument("--algo", type=str, required=True)
+    parser.add_argument("--algo", type=str, required=True,
+                        help="Algorithm name, including dgppo, compose_dgppo, "
+                             "compositional_dgppo, compositional_warmup_dgppo, "
+                             "compositional_local_dgppo, and "
+                             "compositional_penalty_dgppo")
     parser.add_argument("--obs", type=int, required=True)
 
     # custom arguments
@@ -144,6 +197,11 @@ def main():
     parser.add_argument("--steps", type=int, default=200000)
     parser.add_argument("--name", type=str, default=None)
     parser.add_argument("--debug", action="store_true", default=False)
+    parser.add_argument('--wandb-mode', choices=['auto', 'online', 'offline', 'disabled'], default='auto')
+    parser.add_argument('--no-video', action='store_true', default=False)
+    parser.add_argument('--video-dpi', type=int, default=100)
+    parser.add_argument('--resume-dir', type=str, default=None)
+    parser.add_argument('--resume-step', type=str, default='latest')
     parser.add_argument("--cost-weight", type=float, default=0.)
     parser.add_argument("--n-rays", type=int, default=32)
     parser.add_argument('--full-observation', action='store_true', default=False)
@@ -151,6 +209,10 @@ def main():
     parser.add_argument('--lagr-init', type=float, default=0.5)
     parser.add_argument('--lr-lagr', type=float, default=1e-7)
     parser.add_argument("--cbf-weight", type=float, default=1.0)
+    parser.add_argument("--cbf-schedule-steps", type=int, default=None,
+                        help="CBF weight schedule horizon; defaults to --steps")
+    parser.add_argument("--gate-warmup-steps", type=int, default=20000,
+                        help="Task gate warmup for compositional_warmup_dgppo")
     parser.add_argument("--cbf-eps", type=float, default=1e-2)
     parser.add_argument("--alpha", type=float, default=10.0)
     parser.add_argument("--no-cbf-schedule", action="store_true", default=False)
@@ -183,5 +245,4 @@ def main():
 
 
 if __name__ == "__main__":
-    with ipdb.launch_ipdb_on_exception():
-        main()
+    main()
