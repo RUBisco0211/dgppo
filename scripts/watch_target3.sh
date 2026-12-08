@@ -118,7 +118,7 @@ start_job() {
     case "$idx" in
       0) uuid=GPU-b4b71730-7bbd-907f-1b11-ecb856062f15; cores=0-13 ;;
       1) uuid=GPU-91572e24-73df-3b3d-fed6-b13c2d75884f; cores=28-41 ;;
-      2) uuid=GPU-c4154358-fa37-1c21-922a-69d260b88838; cores=42-55 ;;
+      2) uuid=GPU-ca6afa80-800b-6723-8e81-f2d327576f90; cores=42-55 ;;
       3) uuid=GPU-13b6c3e3-9c03-9972-f65c-0211ca7952cc; cores=14-27 ;;
     esac
     if available "$idx" "$uuid"; then
