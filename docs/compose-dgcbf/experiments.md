@@ -1,5 +1,24 @@
 # MPE：局部补偿方案的实验结果
 
+## 本地训练产物索引
+
+`runs/*/eval-*.json` 保存可入库的逐轨迹评估；`logs/` 保存未入库的训练指标和可续训 checkpoint。主实验按**训练**智能体数、环境、算法组织为 `logs/n<人数>/<环境>/<算法>/<原始 run ID>/`；消融和续训分别放在 `logs/ablation/`、`logs/continuations/`。3→5、3→7 是评估规模变化，不另存训练权重。
+
+| 实验 | 权重目录 | 用途 |
+|---|---|---|
+| MPESpread 3-agent 主对照 | `logs/n3/MPESpread/{dgppo,compositional_local_dgppo}/` | 两种方法各显示 seed 0、1、2；DGPPO seed 0 是指向 `runs/MPESpread/dgppo/` 中原版权重的链接 |
+| MPESpread 5-agent 主对照 | `logs/n5/MPESpread/{dgppo,compositional_local_dgppo}/` | 三 seed；局部补偿 seed 2 的 39k 原段与 GPU 3 续训段须配套保留 |
+| MPESpread 7-agent 主对照 | `logs/n7/MPESpread/{dgppo,compositional_local_dgppo}/` | 两种方法各自的中断前段及续训到 100k 的后段 |
+| 其他 MPE 主对照 | `logs/n3/{MPETarget,MPELine,MPEFormation}/{dgppo,compositional_local_dgppo}/` | Target、Line、Formation 的配对训练 |
+| 30k 机制消融 | `logs/ablation/n3/MPESpread/compositional_penalty_dgppo/` | 仅保留“只改补偿惩罚”的直接消融；其他早期方案只保留 `runs/` 中的评估 JSON |
+| 100k 后续训 | `logs/continuations/n3/MPESpread/compositional_local_dgppo/` | 103k 两种权重和 110k 原权重的续训 run，按原始 run ID 区分 |
+
+局部补偿 seed 0 的主实验 100k run 为 `seed0_1201013322_XJMO`；原 30k run 已清理，其完整续训起点保存在该 100k run 的 `models/30001/`。续训目录中，`seed0_1201142250_CGRW` 是原权重 103k，`seed0_1201142245_AEZP` 是高权重 103k，`seed0_1202102118_CZYU` 是原权重 110k。
+
+`logs/control/m3w/` 是监控会话的完成标记。Formation seed 2 的两组评估已完成，三个 seed 的主实验 run 均已位于 `logs/n3/MPEFormation/`；旧 `logs/formation3/` 仍有目录残留，不作为主实验入口。另行评审但未证实安全收益的边界 critic 短验证已从 `logs/` 清理。
+
+旧 `compose_dgppo`、共享惩罚 `compositional_dgppo`、前期门控放宽 `compositional_warmup_dgppo` 的训练目录已清理，只保留 `runs/MPESpread/` 下的评估 JSON 供追溯。正式多 seed 主对照的周期性 checkpoint 暂予保留，以便复核中途训练表现。
+
 ## MPESpread 评估口径
 
 评估均使用 seed 1234；每种规模各有 64 条确定性轨迹，同规模的两种方法使用配对初始场景，每条最多 128 步。`reward` 越高越好；`cost` 是每步所有 agent 和安全通道的最大正 cost，沿轨迹求和后再取轨迹均值。碰撞轨迹指至少有一步正 cost；**到达率**按目标统计，指每个目标在轨迹中曾有任意 agent 进入其 0.05 范围的比例，**全部目标到达**指所有目标均满足此条件，均不要求同一时刻覆盖。这不是逐 agent 到达率。3→3 与 5→5 对照均覆盖训练 seed 0、1、2；3→5、3→7 迁移和 7→7 从头训练对照仍只覆盖训练 seed 0。
@@ -12,9 +31,9 @@
 | **局部补偿 `compositional_local_dgppo`** | **-0.156** | 0.230 | 2/64 | **95.8%** | **57/64** |
 | 旧共享惩罚 `compositional_dgppo` | -0.409 | 0.185 | 2/64 | 43.2% | 5/64 |
 
-三者均取最终 `100001` checkpoint；原 DGPPO 的 checkpoint 名为 `latest`。局部补偿版从包含优化器和随机数状态的 `30001` checkpoint 续训，训练指标连续覆盖 0–100000 update。新方案在该批场景的任务指标优于原版及旧共享惩罚版，但原 DGPPO **没有碰撞**，安全指标仍是更好的。局部补偿版的 2 条碰撞轨迹中，一条占其总 cost 的绝大部分，因此平均 cost 对严重碰撞敏感。固定样本上惩罚不增的理论性质没有转化成训练后策略的物理安全优势。
+三者均取最终 `100001` checkpoint；原 DGPPO 的 checkpoint 名为 `latest`。局部补偿版从包含优化器和随机数状态的 `30001` checkpoint 续训至 100k；当前保留的训练指标覆盖 30001–100000 update。新方案在该批场景的任务指标优于原版及旧共享惩罚版，但原 DGPPO **没有碰撞**，安全指标仍是更好的。局部补偿版的 2 条碰撞轨迹中，一条占其总 cost 的绝大部分，因此平均 cost 对严重碰撞敏感。固定样本上惩罚不增的理论性质没有转化成训练后策略的物理安全优势。
 
-逐轨迹数据：[原 DGPPO](../../runs/MPESpread/eval-n3-dgppo-100k-final-64.json)、[局部补偿](../../runs/MPESpread/eval-n3-compositional-local-100k-final-64.json)、[旧共享惩罚](../../runs/MPESpread/eval-n3-compositional-100k-final-64.json)。局部补偿版续训指标在本地 `logs/MPESpread/compositional_local_dgppo/seed0_1201013322_XJMO/training_metrics.jsonl`。
+逐轨迹数据：[原 DGPPO](../../runs/MPESpread/eval-n3-dgppo-100k-final-64.json)、[局部补偿](../../runs/MPESpread/eval-n3-compositional-local-100k-final-64.json)、[旧共享惩罚](../../runs/MPESpread/eval-n3-compositional-100k-final-64.json)。局部补偿版续训指标在本地 `logs/n3/MPESpread/compositional_local_dgppo/seed0_1201013322_XJMO/training_metrics.jsonl`。
 
 ### 3→3：三个训练 seed 的 100k 对照
 
@@ -117,16 +136,20 @@
 
 100k 时局部补偿版仅在 seed 1 的任务指标更好；seed 0、2 均更差。三个训练 seed 平均的 reward 为 -0.229 对 -0.176，最终目标覆盖率为 66.8% 对 84.0%，整条队形完成合计 112/192 对 136/192（顺序均为局部补偿版、DGPPO）。局部补偿版平均 cost 在每个 seed 都更高；碰撞轨迹合计 17/192 对 19/192，但 seed 2 的碰撞反而更多，不能据此认定安全性能稳定改善。三个训练 seed 重复使用同一批 64 个初始场景，192 条结果不能视为 192 个独立场景。seed 0 的 72k 时两种方法都基本学会队形；局部补偿版的最终目标覆盖率随后从 99.5% 降至 15.1%。训练期间固定 32 条场景的 eval reward 与训练 reward 均在约 73k 开始下降，局部补偿版策略熵同时突升，而任务门控仍约 99.5% 开启；提前停在 72k 虽可恢复任务表现，也会牺牲安全表现。这种后期突降并未在 seed 1 重现，不能据此认定跨 seed 的单一失效机制。逐轨迹数据：seed 0 的 72k [DGPPO](../../runs/MPELine/eval-n3-dgppo-seed0-72k-64.json)、[局部补偿](../../runs/MPELine/eval-n3-compositional_local_dgppo-seed0-72k-64.json)；seed 0 的 100k [DGPPO](../../runs/MPELine/eval-n3-dgppo-seed0-100k-64.json)、[局部补偿](../../runs/MPELine/eval-n3-compositional_local_dgppo-seed0-100k-64.json)；seed 1 的 100k [DGPPO](../../runs/MPELine/eval-n3-dgppo-seed1-100k-64.json)、[局部补偿](../../runs/MPELine/eval-n3-compositional_local_dgppo-seed1-100k-64.json)；seed 2 的 100k [DGPPO](../../runs/MPELine/eval-n3-dgppo-seed2-100k-64.json)、[局部补偿](../../runs/MPELine/eval-n3-compositional_local_dgppo-seed2-100k-64.json)。
 
-## MPEFormation 3→3：训练 seed 0 的 100k 对照
+## MPEFormation 3→3：三个训练 seed 的 100k 对照
 
 两种方法均从头训练 100k update，完整 `100001` checkpoint 齐全；使用评估 seed 1234 的同一批 64 条确定性轨迹，每条 128 步。最终目标覆盖率指最后一步三个编队目标中，有任意 agent 距离各目标不超过 0.05 的比例；完整编队指三个目标全部覆盖。
 
-| 方法 | reward ↑ | cost ↓ | 碰撞轨迹 ↓ | 最终目标覆盖 ↑ | 完整编队 ↑ |
-|---|---:|---:|---:|---:|---:|
-| DGPPO | -0.096 | 0.157 | 5/64 | 100% | 64/64 |
-| 局部补偿 | -0.118 | 0 | 0/64 | 100% | 64/64 |
+| 训练 seed | 方法 | reward ↑ | cost ↓ | 碰撞轨迹 ↓ | 最终目标覆盖 ↑ | 完整编队 ↑ |
+|---:|---|---:|---:|---:|---:|---:|
+| 0 | DGPPO | -0.096 | 0.157 | 5/64 | 100% | 64/64 |
+| 0 | 局部补偿 | -0.118 | 0 | 0/64 | 100% | 64/64 |
+| 1 | DGPPO | -0.103 | 0.080 | 2/64 | 99.0% | 62/64 |
+| 1 | 局部补偿 | -0.129 | 0.255 | 6/64 | 98.4% | 62/64 |
+| 2 | DGPPO | -0.100 | 0.056 | 3/64 | 99.5% | 63/64 |
+| 2 | 局部补偿 | -0.104 | 0.249 | 5/64 | 99.5% | 63/64 |
 
-seed 0 的最终编队完成率相同，局部补偿版消除了这批场景中的碰撞，代价是 reward 略低；最终覆盖率已饱和，不能单靠它区分两者的任务过程表现。仅一个训练 seed，等待 seed 1、2 判断趋势。逐轨迹数据：[DGPPO](../../runs/MPEFormation/eval-n3-dgppo-seed0-100k-64.json)、[局部补偿](../../runs/MPEFormation/eval-n3-compositional_local_dgppo-seed0-100k-64.json)。
+三个训练 seed 的完整编队数逐 seed 均打平，合计均为 189/192；局部补偿版的 reward 则逐 seed 均更低，三 seed 均值为 -0.117 对 -0.100。局部补偿版仅在 seed 0 消除了这批场景的碰撞，seed 1、2 的 cost 和碰撞轨迹均更高；合计碰撞为 11/192 对 10/192，平均 cost 为 0.168 对 0.097（顺序均为局部补偿版、DGPPO）。最终目标覆盖率接近饱和，均值为 99.3% 对 99.5%，不能单靠它区分任务过程表现。当前结果不支持稳定的任务或安全优势。三个训练 seed 重复使用同一批 64 个初始场景，192 条结果不能视为 192 个独立场景。逐轨迹数据：seed 0 [DGPPO](../../runs/MPEFormation/eval-n3-dgppo-seed0-100k-64.json)、[局部补偿](../../runs/MPEFormation/eval-n3-compositional_local_dgppo-seed0-100k-64.json)；seed 1 [DGPPO](../../runs/MPEFormation/eval-n3-dgppo-seed1-100k-64.json)、[局部补偿](../../runs/MPEFormation/eval-n3-compositional_local_dgppo-seed1-100k-64.json)；seed 2 [DGPPO](../../runs/MPEFormation/eval-n3-dgppo-seed2-100k-64.json)、[局部补偿](../../runs/MPEFormation/eval-n3-compositional_local_dgppo-seed2-100k-64.json)。
 
 ## 100k 后续训：权重筛选与原权重至 110k
 
@@ -150,9 +173,9 @@ seed 0 的最终编队完成率相同，局部补偿版消除了这批场景中�
 
 103k 逐轨迹数据：[原权重 3→3](../../runs/MPESpread/eval-n3-comp-local-w10-103k.json)、[高权重 3→3](../../runs/MPESpread/eval-n3-comp-local-w15-103k.json)、[原权重 3→5](../../runs/MPESpread/eval-n5-comp-local-w10-103k.json)、[高权重 3→5](../../runs/MPESpread/eval-n5-comp-local-w15-103k.json)、[原权重 3→7](../../runs/MPESpread/eval-n7-comp-local-w10-103k.json)；110k 逐轨迹数据：[3→3](../../runs/MPESpread/eval-n3-comp-local-w10-110k.json)、[3→5](../../runs/MPESpread/eval-n5-comp-local-w10-110k.json)、[3→7](../../runs/MPESpread/eval-n7-comp-local-w10-110k.json)。
 
-## 30k：短程消融
+## 30k：短程机制对照与旧设计
 
-四者均为 3 agent、3 障碍物、训练 seed 0，安全权重仍按 100k 日程调度，并在评估 seed 1234 的同一批 64 条确定性 3→3 轨迹上比较。仅改惩罚版保留 DGPPO 原逐 agent 任务门控，只使用局部补偿后的安全惩罚；完整局部补偿版同时使用补偿后的任务门控和安全惩罚。
+当前方法中的补偿门控与补偿惩罚由同一局部补偿量定义，作为**一个完整改进**提出；仅改惩罚版是拆开其中一部分以检查机制的诊断性消融，不是另一个独立方法贡献。旧共享惩罚与旧前期门控放宽是已退出的设计，不属于当前方法的组成模块。四者均为 3 agent、3 障碍物、训练 seed 0，安全权重仍按 100k 日程调度，并在评估 seed 1234 的同一批 64 条确定性 3→3 轨迹上比较。仅改惩罚版保留 DGPPO 原逐 agent 任务门控，只使用局部补偿后的安全惩罚；完整局部补偿版同时使用补偿后的任务门控和安全惩罚。
 
 | 方法 | reward ↑ | cost ↓ | 碰撞轨迹 ↓ | 到达率 ↑ | 全部目标到达轨迹 ↑ |
 |---|---:|---:|---:|---:|---:|
@@ -161,7 +184,7 @@ seed 0 的最终编队完成率相同，局部补偿版消除了这批场景中�
 | 旧共享惩罚 | -0.525 | 1.013 | 14/64 | 26.0% | 0/64 |
 | 旧前期门控放宽 | -0.539 | 1.632 | 9/64 | 26.0% | 2/64 |
 
-仅改惩罚版比完整局部补偿版少 9 条碰撞轨迹、平均安全 cost 低 0.664，但全部目标到达少 22/64。保留原任务门控时，补偿惩罚单独使用没有恢复任务表现；本次短程单 seed 消融支持“任务门控变化是任务收益的重要来源”，也显示了安全代价，尚不能证明多 seed 或 100k 时保持相同趋势。前期门控放宽只改变联合不可行样本的任务优势系数，未修复任务表现，因此不作为当前方法。仅改惩罚版使用最终 `30001` checkpoint，其余为 `30000`；均完成约 30k update。逐轨迹数据：[局部补偿](../../runs/MPESpread/eval-n3-compositional-local-30k-reach.json)、[仅改局部惩罚](../../runs/MPESpread/eval-n3-compositional-penalty-30k.json)、[旧共享惩罚](../../runs/MPESpread/eval-n3-compositional-30k.json)、[旧门控放宽](../../runs/MPESpread/eval-n3-warmup-30k.json)。
+仅改惩罚版比完整局部补偿版少 9 条碰撞轨迹、平均安全 cost 低 0.664，但全部目标到达少 22/64。保留原任务门控时，补偿惩罚单独使用没有恢复任务表现；本次短程单 seed 消融支持“任务门控变化是任务收益的重要来源”，也显示了安全代价，尚不能证明多 seed 或 100k 时保持相同趋势。前期门控放宽只改变联合不可行样本的任务优势系数，未修复任务表现，因此不作为当前方法。评估当时仅改惩罚版使用 `30001` checkpoint，其余使用 `30000`；完整局部补偿版的 `30001` 续训起点已并入 100k run，早期 30k run 和 warmup run 已清理。逐轨迹数据：[局部补偿](../../runs/MPESpread/eval-n3-compositional-local-30k-reach.json)、[仅改局部惩罚](../../runs/MPESpread/eval-n3-compositional-penalty-30k.json)、[旧共享惩罚](../../runs/MPESpread/eval-n3-compositional-30k.json)、[旧门控放宽](../../runs/MPESpread/eval-n3-warmup-30k.json)。
 
 ## 旧方法为何退出主方案
 

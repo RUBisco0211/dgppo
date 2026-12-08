@@ -6,8 +6,8 @@ thread=${CODEX_THREAD_ID:?Set CODEX_THREAD_ID for completion notifications}
 
 run_dir() {
   case "$1" in
-    m7d) echo logs/train7_resume/MPESpread/dgppo/seed0_1203214523_YOWA ;;
-    m7c) echo logs/train7_resume/MPESpread/compositional_local_dgppo/seed0_1203214524_PWUR ;;
+    m7d) echo logs/n7/MPESpread/dgppo/seed0_1203214523_YOWA ;;
+    m7c) echo logs/n7/MPESpread/compositional_local_dgppo/seed0_1203214524_PWUR ;;
   esac
 }
 

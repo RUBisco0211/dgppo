@@ -9,33 +9,33 @@ fi
 case "$1" in
   m7d)
     env=MPESpread; agents=7; algo=dgppo; seed=0
-    source_run=logs/train7/MPESpread/dgppo/seed0_1202005435_CKOI
-    checkpoint=69000; log_root=logs/train7_resume; steps=100000
+    source_run=logs/n7/MPESpread/dgppo/seed0_1202005435_CKOI
+    checkpoint=69000; log_root=logs/n7; steps=100000
     ;;
   m7c)
     env=MPESpread; agents=7; algo=compositional_local_dgppo; seed=0
-    source_run=logs/train7/MPESpread/compositional_local_dgppo/seed0_1202005433_WRUT
-    checkpoint=71000; log_root=logs/train7_resume; steps=100000
+    source_run=logs/n7/MPESpread/compositional_local_dgppo/seed0_1202005433_WRUT
+    checkpoint=71000; log_root=logs/n7; steps=100000
     ;;
   t3d|t3d[12])
     env=MPETarget; agents=3; algo=dgppo; seed=${1:3:1}
     [[ -n "$seed" ]] || seed=0
-    source_run=; checkpoint=; log_root=logs/target3; steps=100000
+    source_run=; checkpoint=; log_root=logs/n3; steps=100000
     ;;
   t3c|t3c[12])
     env=MPETarget; agents=3; algo=compositional_local_dgppo; seed=${1:3:1}
     [[ -n "$seed" ]] || seed=0
-    source_run=; checkpoint=; log_root=logs/target3; steps=100000
+    source_run=; checkpoint=; log_root=logs/n3; steps=100000
     ;;
   l3d|l3d[12])
     env=MPELine; agents=3; algo=dgppo; seed=${1:3:1}
     [[ -n "$seed" ]] || seed=0
-    source_run=; checkpoint=; log_root=logs/line3; steps=100000
+    source_run=; checkpoint=; log_root=logs/n3; steps=100000
     ;;
   l3c|l3c[12])
     env=MPELine; agents=3; algo=compositional_local_dgppo; seed=${1:3:1}
     [[ -n "$seed" ]] || seed=0
-    source_run=; checkpoint=; log_root=logs/line3; steps=100000
+    source_run=; checkpoint=; log_root=logs/n3; steps=100000
     ;;
   *)
     echo "Unknown experiment: $1" >&2

@@ -3,7 +3,7 @@ set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 thread=${CODEX_THREAD_ID:?Set CODEX_THREAD_ID for completion notifications}
-notify_dir=logs/mpe_followup_notifications
+notify_dir=logs/control/m3w
 mkdir -p "$notify_dir"
 jobs=(t3d t3c t3d1 t3c1 t3d2 t3c2
       l3d l3c l3d1 l3c1 l3d2 l3c2
@@ -32,7 +32,7 @@ completed() {
   algo=$(algorithm "$kind")
   test -s "runs/MPETarget/eval-n3-${algo}-seed${seed}-100k-64.json" || return 1
   shopt -s nullglob
-  runs=("logs/target3/MPETarget/$algo"/seed"$seed"_*)
+  runs=("logs/n3/MPETarget/$algo"/seed"$seed"_*)
   (( ${#runs[@]} == 1 )) || return 1
   run_dir=${runs[0]}
   for name in actor.pkl Vh.pkl Vl.pkl trainer_state.pkl; do
@@ -46,7 +46,7 @@ line_completed() {
   algo=$(algorithm "$kind")
   test -s "runs/MPELine/eval-n3-${algo}-seed${seed}-100k-64.json" || return 1
   shopt -s nullglob
-  runs=("logs/line3/MPELine/$algo"/seed"$seed"_*)
+  runs=("logs/n3/MPELine/$algo"/seed"$seed"_*)
   (( ${#runs[@]} == 1 )) || return 1
   run_dir=${runs[0]}
   for name in actor.pkl Vh.pkl Vl.pkl trainer_state.pkl; do
@@ -60,7 +60,7 @@ formation_completed() {
   algo=$(algorithm "$kind")
   test -s "runs/MPEFormation/eval-n3-${algo}-seed${seed}-100k-64.json" || return 1
   shopt -s nullglob
-  runs=("logs/formation3/MPEFormation/$algo"/seed"$seed"_*)
+  runs=("logs/n3/MPEFormation/$algo"/seed"$seed"_*)
   (( ${#runs[@]} == 1 )) || return 1
   run_dir=${runs[0]}
   for name in actor.pkl Vh.pkl Vl.pkl trainer_state.pkl; do

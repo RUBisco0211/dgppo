@@ -27,7 +27,7 @@ export CUDA_VISIBLE_DEVICES=$gpu_uuid
 export XLA_PYTHON_CLIENT_PREALLOCATE=false
 export PYTHONPATH=$PWD
 
-log_root=logs/formation3
+log_root=logs/n3
 shopt -s nullglob
 existing=("$log_root"/MPEFormation/"$algo"/seed"$seed"_*)
 if [[ ${#existing[@]} -ne 0 ]]; then

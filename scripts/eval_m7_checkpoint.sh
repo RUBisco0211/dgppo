@@ -10,12 +10,12 @@ case "$1" in
   m7d)
     algo=dgppo
     gpu=GPU-b4b71730-7bbd-907f-1b11-ecb856062f15
-    run=logs/train7_resume/MPESpread/dgppo/seed0_1203214523_YOWA
+    run=logs/n7/MPESpread/dgppo/seed0_1203214523_YOWA
     ;;
   m7c)
     algo=compositional_local_dgppo
     gpu=GPU-13b6c3e3-9c03-9972-f65c-0211ca7952cc
-    run=logs/train7_resume/MPESpread/compositional_local_dgppo/seed0_1203214524_PWUR
+    run=logs/n7/MPESpread/compositional_local_dgppo/seed0_1203214524_PWUR
     ;;
   *)
     echo "Unknown experiment: $1" >&2
