@@ -1,0 +1,60 @@
+{
+  "source_checkpoint": "/home/linminlei/.codex/worktrees/2bb7/dgppo/logs/n3/MPESpread/compositional_local_dgppo/seed0_1201013322_XJMO/models/100001",
+  "implementation_worktree": "/home/linminlei/.codex/worktrees/graph-validation/dgppo",
+  "screening": {
+    "planned_manifest": "../gate-pair100k/manifest.json",
+    "compared_checkpoint": "100500",
+    "compared_updates_per_arm": 499,
+    "training_gpus": {
+      "baseline": 0,
+      "candidate": 2
+    },
+    "evaluation_gpu": 0,
+    "initial_rng_restored": true,
+    "bitwise_rollout_equality_claimed": false,
+    "source_revision": "4413ef4 with isolated candidate changes",
+    "candidate_file_sha256": "34dafea689829ce58bf1369a33ab2065c9365fb5894922e16a63a7ccfdd3a760"
+  },
+  "preflight": {
+    "fresh_run": "logs/gate-smoke/MPESpread/compositional_gate_dgppo/seed0_1209112129_QAQZ",
+    "resume_run": "logs/gate-smoke-resume/MPESpread/compositional_gate_dgppo/seed0_1209112546_XYRA",
+    "fresh_iters": [
+      0,
+      1
+    ],
+    "resumed_iters": [
+      2
+    ],
+    "wandb_modes": [
+      "disabled",
+      "offline"
+    ],
+    "video_files": [
+      "logs/gate-smoke/MPESpread/compositional_gate_dgppo/seed0_1209112129_QAQZ/videos/eval_000000000.gif",
+      "logs/gate-smoke/MPESpread/compositional_gate_dgppo/seed0_1209112129_QAQZ/videos/eval_000000001.gif"
+    ],
+    "numerical_tests": 6,
+    "checks": "finite metrics, counters, model and optimizer load, media, source diff review"
+  },
+  "evaluation_seeds": [
+    2468,
+    1234
+  ],
+  "training_seeds": [
+    0
+  ],
+  "archive_sha256": {
+    "eval-gate-s1-confirm1234-compositional_gate_dgppo-n3.json": "05c5745c5c17cb190faf8e9b3dbedc0d4ba61e8b6f1354184c1f12c6f4330057",
+    "eval-gate-s1-confirm1234-compositional_gate_dgppo-n7.json": "304b2a653d7e54096f4e5a87b83ee768b19adf160f066906a26b49686c49ba51",
+    "eval-gate-s1-confirm1234-compositional_local_dgppo-n3.json": "d5934ab6cfb93a61b4c623f2433653cddb93eb1b14a44d6fa29e8c95448f7dd4",
+    "eval-gate-s1-confirm1234-compositional_local_dgppo-n7.json": "1100218d050be54d85587a7a077cced0347c2519bfce1f5e2c0ad80c3175a555",
+    "eval-gate-s1-confirm1234-initial-n3.json": "56e5c61e57980811e6d8acba2049a2c1d38add2a7ff2f1b165b478cd8d829e25",
+    "eval-gate-s1-confirm1234-initial-n7.json": "9a031f77113e1f1f8801d3311ef3ccce9734c14d607ac3478d938e2c3baf6666",
+    "eval-gate-s1-screen2468-compositional_gate_dgppo-n3.json": "e53bca558140aab3dbe46a599d42b17c4a1ab82c5e4e85081d315047339d356a",
+    "eval-gate-s1-screen2468-compositional_gate_dgppo-n7.json": "f9b2bc38d1546d5ace7cf6e6524dad67daa3bebcd20c5401765d38f781d430c3",
+    "eval-gate-s1-screen2468-compositional_local_dgppo-n3.json": "56f43583a605dcef738137c0481b5bb63f1241eb181d7af1b2e8014be6f5198e",
+    "eval-gate-s1-screen2468-compositional_local_dgppo-n7.json": "4760811e9b463e973f6c6e3cf0f56e9df8d32128996de92d5a5a2a9e9ade1d0b",
+    "eval-gate-s1-screen2468-initial-n3.json": "2f02964979d5dfb0785c57bba4a54bf2a3304576a47b06d37804d8f8a82a5689",
+    "eval-gate-s1-screen2468-initial-n7.json": "b70f12d83ee33c1c8f1839cdc471b1050ecfd6ee7a11cd4beac44a514b07efeb"
+  }
+}

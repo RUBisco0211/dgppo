@@ -15,7 +15,7 @@
 
 局部补偿 seed 0 的主实验 100k run 为 `seed0_1201013322_XJMO`；原 30k run 已清理，其完整续训起点保存在该 100k run 的 `models/30001/`。续训目录中，`seed0_1201142250_CGRW` 是原权重 103k，`seed0_1201142245_AEZP` 是高权重 103k，`seed0_1202102118_CZYU` 是原权重 110k。
 
-`logs/control/m3w/` 是监控会话的完成标记。Formation seed 2 的两组评估已完成，三个 seed 的主实验 run 均已位于 `logs/n3/MPEFormation/`；旧 `logs/formation3/` 仍有目录残留，不作为主实验入口。另行评审但未证实安全收益的边界 critic 短验证已从 `logs/` 清理。
+Formation 三个 seed 的主实验 run 均已位于 `logs/n3/MPEFormation/`；完成后的 `m3w` 监控会话、标记和旧 `logs/formation3/` 空目录已清理。另行评审但未证实安全收益的边界 critic 短验证已从 `logs/` 清理。
 
 旧 `compose_dgppo`、共享惩罚 `compositional_dgppo`、前期门控放宽 `compositional_warmup_dgppo` 的训练目录已清理，只保留 `runs/MPESpread/` 下的评估 JSON 供追溯。正式多 seed 主对照的周期性 checkpoint 暂予保留，以便复核中途训练表现。
 

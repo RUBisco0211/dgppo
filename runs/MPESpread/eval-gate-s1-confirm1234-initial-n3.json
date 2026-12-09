@@ -1,0 +1,928 @@
+{
+  "algorithm": "compositional_local_dgppo",
+  "area_size": 1.5,
+  "checkpoint": "100001",
+  "cost_max": 14.203451156616211,
+  "cost_mean": 0.22975934110581875,
+  "cost_p90": 0.0,
+  "episode_count": 64,
+  "episode_steps": 128,
+  "episodes": [
+    {
+      "action_norm_mean": 0.1740810126066208,
+      "cost": 0.0,
+      "index": 0,
+      "max_step_cost": 0.0,
+      "min_goal_distances": [
+        0.0003670901642180979,
+        0.041259631514549255,
+        0.0004763331962749362
+      ],
+      "reward": -0.1504843831062317,
+      "unsafe_agents": 0,
+      "unsafe_steps": 0
+    },
+    {
+      "action_norm_mean": 0.18733911216259003,
+      "cost": 0.0,
+      "index": 1,
+      "max_step_cost": 0.0,
+      "min_goal_distances": [
+        0.0003263966063968837,
+        0.0018781219841912389,
+        0.000317810830892995
+      ],
+      "reward": -0.12661868333816528,
+      "unsafe_agents": 0,
+      "unsafe_steps": 0
+    },
+    {
+      "action_norm_mean": 0.13471239805221558,
+      "cost": 0.0,
+      "index": 2,
+      "max_step_cost": 0.0,
+      "min_goal_distances": [
+        0.05605156719684601,
+        0.0005898080999031663,
+        0.00044315485865809023
+      ],
+      "reward": -0.16254758834838867,
+      "unsafe_agents": 0,
+      "unsafe_steps": 0
+    },
+    {
+      "action_norm_mean": 0.30116406083106995,
+      "cost": 0.0,
+      "index": 3,
+      "max_step_cost": 0.0,
+      "min_goal_distances": [
+        0.0001652972714509815,
+        0.00041734278784133494,
+        0.0023975844960659742
+      ],
+      "reward": -0.12437896430492401,
+      "unsafe_agents": 0,
+      "unsafe_steps": 0
+    },
+    {
+      "action_norm_mean": 0.08990772813558578,
+      "cost": 0.0,
+      "index": 4,
+      "max_step_cost": 0.0,
+      "min_goal_distances": [
+        0.0013698710827156901,
+        0.003937234170734882,
+        0.0005062248674221337
+      ],
+      "reward": -0.053791604936122894,
+      "unsafe_agents": 0,
+      "unsafe_steps": 0
+    },
+    {
+      "action_norm_mean": 0.1479988545179367,
+      "cost": 0.0,
+      "index": 5,
+      "max_step_cost": 0.0,
+      "min_goal_distances": [
+        4.393595008878037e-05,
+        0.00022746071044821292,
+        0.0015981169417500496
+      ],
+      "reward": -0.11728446185588837,
+      "unsafe_agents": 0,
+      "unsafe_steps": 0
+    },
+    {
+      "action_norm_mean": 0.12130433320999146,
+      "cost": 0.0,
+      "index": 6,
+      "max_step_cost": 0.0,
+      "min_goal_distances": [
+        0.0014675823040306568,
+        0.00128644029609859,
+        0.0015518623404204845
+      ],
+      "reward": -0.07612361013889313,
+      "unsafe_agents": 0,
+      "unsafe_steps": 0
+    },
+    {
+      "action_norm_mean": 0.3048415780067444,
+      "cost": 0.0,
+      "index": 7,
+      "max_step_cost": 0.0,
+      "min_goal_distances": [
+        0.0014156741090118885,
+        0.006504707504063845,
+        0.0075246598571538925
+      ],
+      "reward": -0.20211662352085114,
+      "unsafe_agents": 0,
+      "unsafe_steps": 0
+    },
+    {
+      "action_norm_mean": 0.19748146831989288,
+      "cost": 0.0,
+      "index": 8,
+      "max_step_cost": 0.0,
+      "min_goal_distances": [
+        0.0009982967749238014,
+        0.0003833542577922344,
+        0.0018862338038161397
+      ],
+      "reward": -0.15817734599113464,
+      "unsafe_agents": 0,
+      "unsafe_steps": 0
+    },
+    {
+      "action_norm_mean": 0.42453035712242126,
+      "cost": 0.0,
+      "index": 9,
+      "max_step_cost": 0.0,
+      "min_goal_distances": [
+        0.0018256021430715919,
+        0.04340234398841858,
+        0.00787857174873352
+      ],
+      "reward": -0.1911366581916809,
+      "unsafe_agents": 0,
+      "unsafe_steps": 0
+    },
+    {
+      "action_norm_mean": 0.17555879056453705,
+      "cost": 0.0,
+      "index": 10,
+      "max_step_cost": 0.0,
+      "min_goal_distances": [
+        0.000850343843922019,
+        0.0028773308731615543,
+        0.001992282224819064
+      ],
+      "reward": -0.17957593500614166,
+      "unsafe_agents": 0,
+      "unsafe_steps": 0
+    },
+    {
+      "action_norm_mean": 0.08414710313081741,
+      "cost": 0.0,
+      "index": 11,
+      "max_step_cost": 0.0,
+      "min_goal_distances": [
+        0.002096762415021658,
+        0.00043335199006833136,
+        0.0009558674646541476
+      ],
+      "reward": -0.04914254695177078,
+      "unsafe_agents": 0,
+      "unsafe_steps": 0
+    },
+    {
+      "action_norm_mean": 0.075907401740551,
+      "cost": 0.0,
+      "index": 12,
+      "max_step_cost": 0.0,
+      "min_goal_distances": [
+        0.002621426247060299,
+        0.001817596610635519,
+        0.0005143882590346038
+      ],
+      "reward": -0.030829954892396927,
+      "unsafe_agents": 0,
+      "unsafe_steps": 0
+    },
+    {
+      "action_norm_mean": 0.4305059611797333,
+      "cost": 0.0,
+      "index": 13,
+      "max_step_cost": 0.0,
+      "min_goal_distances": [
+        0.00647598784416914,
+        0.0003687524877022952,
+        0.00212375377304852
+      ],
+      "reward": -0.28976327180862427,
+      "unsafe_agents": 0,
+      "unsafe_steps": 0
+    },
+    {
+      "action_norm_mean": 0.17522253096103668,
+      "cost": 0.0,
+      "index": 14,
+      "max_step_cost": 0.0,
+      "min_goal_distances": [
+        0.002762962132692337,
+        0.00014073435158934444,
+        0.0023359337355941534
+      ],
+      "reward": -0.15933272242546082,
+      "unsafe_agents": 0,
+      "unsafe_steps": 0
+    },
+    {
+      "action_norm_mean": 0.2121565341949463,
+      "cost": 0.0,
+      "index": 15,
+      "max_step_cost": 0.0,
+      "min_goal_distances": [
+        0.0011452496983110905,
+        0.0006614885060116649,
+        0.003260468365624547
+      ],
+      "reward": -0.212001234292984,
+      "unsafe_agents": 0,
+      "unsafe_steps": 0
+    },
+    {
+      "action_norm_mean": 0.22650672495365143,
+      "cost": 0.0,
+      "index": 16,
+      "max_step_cost": 0.0,
+      "min_goal_distances": [
+        0.0004370686656329781,
+        0.0011226397473365068,
+        0.002082269173115492
+      ],
+      "reward": -0.15851899981498718,
+      "unsafe_agents": 0,
+      "unsafe_steps": 0
+    },
+    {
+      "action_norm_mean": 0.12235931307077408,
+      "cost": 0.0,
+      "index": 17,
+      "max_step_cost": 0.0,
+      "min_goal_distances": [
+        0.0014653761172667146,
+        0.0021444589365273714,
+        0.002599191851913929
+      ],
+      "reward": -0.10055596381425858,
+      "unsafe_agents": 0,
+      "unsafe_steps": 0
+    },
+    {
+      "action_norm_mean": 0.16152510046958923,
+      "cost": 0.0,
+      "index": 18,
+      "max_step_cost": 0.0,
+      "min_goal_distances": [
+        0.000253154372330755,
+        0.05051492154598236,
+        0.020929569378495216
+      ],
+      "reward": -0.18575620651245117,
+      "unsafe_agents": 0,
+      "unsafe_steps": 0
+    },
+    {
+      "action_norm_mean": 0.15908683836460114,
+      "cost": 0.0,
+      "index": 19,
+      "max_step_cost": 0.0,
+      "min_goal_distances": [
+        0.015710419043898582,
+        0.025545550510287285,
+        0.0004099402285646647
+      ],
+      "reward": -0.15520259737968445,
+      "unsafe_agents": 0,
+      "unsafe_steps": 0
+    },
+    {
+      "action_norm_mean": 0.2259349822998047,
+      "cost": 14.203451156616211,
+      "index": 20,
+      "max_step_cost": 0.5961721539497375,
+      "min_goal_distances": [
+        0.0006263601244427264,
+        4.528729186858982e-05,
+        0.0020515366923063993
+      ],
+      "reward": -0.2845819592475891,
+      "unsafe_agents": 1,
+      "unsafe_steps": 26
+    },
+    {
+      "action_norm_mean": 0.20038993656635284,
+      "cost": 0.0,
+      "index": 21,
+      "max_step_cost": 0.0,
+      "min_goal_distances": [
+        0.002002839697524905,
+        0.00749879889190197,
+        0.0001017812974168919
+      ],
+      "reward": -0.20407265424728394,
+      "unsafe_agents": 0,
+      "unsafe_steps": 0
+    },
+    {
+      "action_norm_mean": 0.11776707321405411,
+      "cost": 0.0,
+      "index": 22,
+      "max_step_cost": 0.0,
+      "min_goal_distances": [
+        0.002579911146312952,
+        0.0025416126009076834,
+        0.0037686985451728106
+      ],
+      "reward": -0.0786210298538208,
+      "unsafe_agents": 0,
+      "unsafe_steps": 0
+    },
+    {
+      "action_norm_mean": 0.1078009381890297,
+      "cost": 0.0,
+      "index": 23,
+      "max_step_cost": 0.0,
+      "min_goal_distances": [
+        0.0009681255905888975,
+        0.0008424363913945854,
+        0.0005641421885229647
+      ],
+      "reward": -0.06285132467746735,
+      "unsafe_agents": 0,
+      "unsafe_steps": 0
+    },
+    {
+      "action_norm_mean": 0.1449495404958725,
+      "cost": 0.0,
+      "index": 24,
+      "max_step_cost": 0.0,
+      "min_goal_distances": [
+        0.0072941831313073635,
+        0.0032162326388061047,
+        0.00036752870073542
+      ],
+      "reward": -0.10348697751760483,
+      "unsafe_agents": 0,
+      "unsafe_steps": 0
+    },
+    {
+      "action_norm_mean": 0.27077198028564453,
+      "cost": 0.0,
+      "index": 25,
+      "max_step_cost": 0.0,
+      "min_goal_distances": [
+        0.021297110244631767,
+        0.004292059224098921,
+        0.002002312568947673
+      ],
+      "reward": -0.13431544601917267,
+      "unsafe_agents": 0,
+      "unsafe_steps": 0
+    },
+    {
+      "action_norm_mean": 0.14017124474048615,
+      "cost": 0.0,
+      "index": 26,
+      "max_step_cost": 0.0,
+      "min_goal_distances": [
+        0.004026373848319054,
+        0.0013551024021580815,
+        0.0014352211728692055
+      ],
+      "reward": -0.07386530190706253,
+      "unsafe_agents": 0,
+      "unsafe_steps": 0
+    },
+    {
+      "action_norm_mean": 0.2104019969701767,
+      "cost": 0.0,
+      "index": 27,
+      "max_step_cost": 0.0,
+      "min_goal_distances": [
+        0.0015964084304869175,
+        0.0005580086726695299,
+        0.0005458719097077847
+      ],
+      "reward": -0.20682257413864136,
+      "unsafe_agents": 0,
+      "unsafe_steps": 0
+    },
+    {
+      "action_norm_mean": 0.17139725387096405,
+      "cost": 0.0,
+      "index": 28,
+      "max_step_cost": 0.0,
+      "min_goal_distances": [
+        0.0005612957756966352,
+        0.0005351548898033798,
+        0.0003368902544025332
+      ],
+      "reward": -0.17539721727371216,
+      "unsafe_agents": 0,
+      "unsafe_steps": 0
+    },
+    {
+      "action_norm_mean": 0.21482956409454346,
+      "cost": 0.0,
+      "index": 29,
+      "max_step_cost": 0.0,
+      "min_goal_distances": [
+        0.0017324385698884726,
+        0.023098554462194443,
+        0.0005119963316246867
+      ],
+      "reward": -0.1859593689441681,
+      "unsafe_agents": 0,
+      "unsafe_steps": 0
+    },
+    {
+      "action_norm_mean": 0.18941545486450195,
+      "cost": 0.0,
+      "index": 30,
+      "max_step_cost": 0.0,
+      "min_goal_distances": [
+        0.00022797557176090777,
+        0.0005796220502816141,
+        0.00686842342838645
+      ],
+      "reward": -0.16297727823257446,
+      "unsafe_agents": 0,
+      "unsafe_steps": 0
+    },
+    {
+      "action_norm_mean": 0.0974813774228096,
+      "cost": 0.0,
+      "index": 31,
+      "max_step_cost": 0.0,
+      "min_goal_distances": [
+        0.0004523156676441431,
+        0.0021541514433920383,
+        0.0014063309645280242
+      ],
+      "reward": -0.05820814147591591,
+      "unsafe_agents": 0,
+      "unsafe_steps": 0
+    },
+    {
+      "action_norm_mean": 0.1984628438949585,
+      "cost": 0.0,
+      "index": 32,
+      "max_step_cost": 0.0,
+      "min_goal_distances": [
+        0.003146195551380515,
+        0.0033803170081228018,
+        0.05559065565466881
+      ],
+      "reward": -0.2541453242301941,
+      "unsafe_agents": 0,
+      "unsafe_steps": 0
+    },
+    {
+      "action_norm_mean": 0.17972607910633087,
+      "cost": 0.0,
+      "index": 33,
+      "max_step_cost": 0.0,
+      "min_goal_distances": [
+        0.004574173130095005,
+        0.010386151261627674,
+        0.03822290524840355
+      ],
+      "reward": -0.23701715469360352,
+      "unsafe_agents": 0,
+      "unsafe_steps": 0
+    },
+    {
+      "action_norm_mean": 0.2160022109746933,
+      "cost": 0.0,
+      "index": 34,
+      "max_step_cost": 0.0,
+      "min_goal_distances": [
+        0.0020144267473369837,
+        0.0026726333890110254,
+        0.0037990896962583065
+      ],
+      "reward": -0.1770523190498352,
+      "unsafe_agents": 0,
+      "unsafe_steps": 0
+    },
+    {
+      "action_norm_mean": 0.14231202006340027,
+      "cost": 0.0,
+      "index": 35,
+      "max_step_cost": 0.0,
+      "min_goal_distances": [
+        0.00030322495149448514,
+        0.0018032070947811007,
+        0.00217752018943429
+      ],
+      "reward": -0.09953956305980682,
+      "unsafe_agents": 0,
+      "unsafe_steps": 0
+    },
+    {
+      "action_norm_mean": 0.15492741763591766,
+      "cost": 0.0,
+      "index": 36,
+      "max_step_cost": 0.0,
+      "min_goal_distances": [
+        6.379513069987297e-05,
+        0.002538809785619378,
+        0.00013185499119572341
+      ],
+      "reward": -0.15083444118499756,
+      "unsafe_agents": 0,
+      "unsafe_steps": 0
+    },
+    {
+      "action_norm_mean": 0.20920045673847198,
+      "cost": 0.0,
+      "index": 37,
+      "max_step_cost": 0.0,
+      "min_goal_distances": [
+        0.0007519272621721029,
+        0.00016905531811062247,
+        0.0015151483239606023
+      ],
+      "reward": -0.21113596856594086,
+      "unsafe_agents": 0,
+      "unsafe_steps": 0
+    },
+    {
+      "action_norm_mean": 0.15606190264225006,
+      "cost": 0.0,
+      "index": 38,
+      "max_step_cost": 0.0,
+      "min_goal_distances": [
+        0.0014328242978081107,
+        0.0013635900104418397,
+        0.0021259253844618797
+      ],
+      "reward": -0.11446301639080048,
+      "unsafe_agents": 0,
+      "unsafe_steps": 0
+    },
+    {
+      "action_norm_mean": 0.11150506883859634,
+      "cost": 0.0,
+      "index": 39,
+      "max_step_cost": 0.0,
+      "min_goal_distances": [
+        0.001643254654482007,
+        0.0034714906942099333,
+        0.02034955844283104
+      ],
+      "reward": -0.1052149310708046,
+      "unsafe_agents": 0,
+      "unsafe_steps": 0
+    },
+    {
+      "action_norm_mean": 0.1608179658651352,
+      "cost": 0.0,
+      "index": 40,
+      "max_step_cost": 0.0,
+      "min_goal_distances": [
+        0.0021729355212301016,
+        0.07632115483283997,
+        0.000545988033991307
+      ],
+      "reward": -0.14546269178390503,
+      "unsafe_agents": 0,
+      "unsafe_steps": 0
+    },
+    {
+      "action_norm_mean": 0.144912451505661,
+      "cost": 0.0,
+      "index": 41,
+      "max_step_cost": 0.0,
+      "min_goal_distances": [
+        0.0012875861721113324,
+        0.00106371333822608,
+        0.002547814277932048
+      ],
+      "reward": -0.1081244945526123,
+      "unsafe_agents": 0,
+      "unsafe_steps": 0
+    },
+    {
+      "action_norm_mean": 0.3340631425380707,
+      "cost": 0.0,
+      "index": 42,
+      "max_step_cost": 0.0,
+      "min_goal_distances": [
+        0.002450865227729082,
+        0.0006794926594011486,
+        0.0005250289104878902
+      ],
+      "reward": -0.3210628032684326,
+      "unsafe_agents": 0,
+      "unsafe_steps": 0
+    },
+    {
+      "action_norm_mean": 0.10191024094820023,
+      "cost": 0.0,
+      "index": 43,
+      "max_step_cost": 0.0,
+      "min_goal_distances": [
+        0.0027907679323107004,
+        0.0006053995457477868,
+        0.0036860406398773193
+      ],
+      "reward": -0.07173694670200348,
+      "unsafe_agents": 0,
+      "unsafe_steps": 0
+    },
+    {
+      "action_norm_mean": 0.144555926322937,
+      "cost": 0.0,
+      "index": 44,
+      "max_step_cost": 0.0,
+      "min_goal_distances": [
+        0.08158193528652191,
+        0.006693574599921703,
+        0.0016528493724763393
+      ],
+      "reward": -0.21403653919696808,
+      "unsafe_agents": 0,
+      "unsafe_steps": 0
+    },
+    {
+      "action_norm_mean": 0.21315783262252808,
+      "cost": 0.0,
+      "index": 45,
+      "max_step_cost": 0.0,
+      "min_goal_distances": [
+        0.0019802418537437916,
+        0.0021078421268612146,
+        0.001441754400730133
+      ],
+      "reward": -0.2085617482662201,
+      "unsafe_agents": 0,
+      "unsafe_steps": 0
+    },
+    {
+      "action_norm_mean": 0.15238432586193085,
+      "cost": 0.0,
+      "index": 46,
+      "max_step_cost": 0.0,
+      "min_goal_distances": [
+        0.0012320491950958967,
+        0.0012337076477706432,
+        0.0020702385809272528
+      ],
+      "reward": -0.15500445663928986,
+      "unsafe_agents": 0,
+      "unsafe_steps": 0
+    },
+    {
+      "action_norm_mean": 0.1953362077474594,
+      "cost": 0.0,
+      "index": 47,
+      "max_step_cost": 0.0,
+      "min_goal_distances": [
+        0.0010445405496284366,
+        0.003813256276771426,
+        0.0016157629434019327
+      ],
+      "reward": -0.14920364320278168,
+      "unsafe_agents": 0,
+      "unsafe_steps": 0
+    },
+    {
+      "action_norm_mean": 0.18857504427433014,
+      "cost": 0.0,
+      "index": 48,
+      "max_step_cost": 0.0,
+      "min_goal_distances": [
+        0.010383586399257183,
+        0.06969378143548965,
+        0.0009331514011137187
+      ],
+      "reward": -0.18429073691368103,
+      "unsafe_agents": 0,
+      "unsafe_steps": 0
+    },
+    {
+      "action_norm_mean": 0.12735529243946075,
+      "cost": 0.0,
+      "index": 49,
+      "max_step_cost": 0.0,
+      "min_goal_distances": [
+        0.0006863492308184505,
+        0.00021088955691084266,
+        0.002711668610572815
+      ],
+      "reward": -0.08253498375415802,
+      "unsafe_agents": 0,
+      "unsafe_steps": 0
+    },
+    {
+      "action_norm_mean": 0.5319668054580688,
+      "cost": 0.0,
+      "index": 50,
+      "max_step_cost": 0.0,
+      "min_goal_distances": [
+        0.001612875028513372,
+        0.008647860027849674,
+        0.03997021168470383
+      ],
+      "reward": -0.36881202459335327,
+      "unsafe_agents": 0,
+      "unsafe_steps": 0
+    },
+    {
+      "action_norm_mean": 0.1833099126815796,
+      "cost": 0.0,
+      "index": 51,
+      "max_step_cost": 0.0,
+      "min_goal_distances": [
+        0.0021924010943621397,
+        0.0030230307020246983,
+        0.0042280047200620174
+      ],
+      "reward": -0.16149722039699554,
+      "unsafe_agents": 0,
+      "unsafe_steps": 0
+    },
+    {
+      "action_norm_mean": 0.16803614795207977,
+      "cost": 0.0,
+      "index": 52,
+      "max_step_cost": 0.0,
+      "min_goal_distances": [
+        0.0009257521596737206,
+        0.008136957883834839,
+        0.0016822426114231348
+      ],
+      "reward": -0.16123996675014496,
+      "unsafe_agents": 0,
+      "unsafe_steps": 0
+    },
+    {
+      "action_norm_mean": 0.10199669003486633,
+      "cost": 0.0,
+      "index": 53,
+      "max_step_cost": 0.0,
+      "min_goal_distances": [
+        0.0058196247555315495,
+        0.004138820804655552,
+        0.0011304219951853156
+      ],
+      "reward": -0.055052995681762695,
+      "unsafe_agents": 0,
+      "unsafe_steps": 0
+    },
+    {
+      "action_norm_mean": 0.193711057305336,
+      "cost": 0.0,
+      "index": 54,
+      "max_step_cost": 0.0,
+      "min_goal_distances": [
+        0.00200657919049263,
+        0.0007257704273797572,
+        0.0009320004610344768
+      ],
+      "reward": -0.13161754608154297,
+      "unsafe_agents": 0,
+      "unsafe_steps": 0
+    },
+    {
+      "action_norm_mean": 0.1090121939778328,
+      "cost": 0.0,
+      "index": 55,
+      "max_step_cost": 0.0,
+      "min_goal_distances": [
+        0.014967442490160465,
+        0.0014185885665938258,
+        0.003297398565337062
+      ],
+      "reward": -0.09050789475440979,
+      "unsafe_agents": 0,
+      "unsafe_steps": 0
+    },
+    {
+      "action_norm_mean": 0.16160206496715546,
+      "cost": 0.0,
+      "index": 56,
+      "max_step_cost": 0.0,
+      "min_goal_distances": [
+        0.005451052915304899,
+        0.0006608967669308186,
+        0.001386098563671112
+      ],
+      "reward": -0.1276336908340454,
+      "unsafe_agents": 0,
+      "unsafe_steps": 0
+    },
+    {
+      "action_norm_mean": 0.1523919552564621,
+      "cost": 0.0,
+      "index": 57,
+      "max_step_cost": 0.0,
+      "min_goal_distances": [
+        0.0007201192202046514,
+        0.0011824630200862885,
+        0.000417470873799175
+      ],
+      "reward": -0.11300501227378845,
+      "unsafe_agents": 0,
+      "unsafe_steps": 0
+    },
+    {
+      "action_norm_mean": 0.2861519157886505,
+      "cost": 0.0,
+      "index": 58,
+      "max_step_cost": 0.0,
+      "min_goal_distances": [
+        0.0014160532737150788,
+        0.002942867111414671,
+        0.0008412462193518877
+      ],
+      "reward": -0.26551470160484314,
+      "unsafe_agents": 0,
+      "unsafe_steps": 0
+    },
+    {
+      "action_norm_mean": 0.1344485729932785,
+      "cost": 0.0,
+      "index": 59,
+      "max_step_cost": 0.0,
+      "min_goal_distances": [
+        0.002152271568775177,
+        0.004326225258409977,
+        0.0025388291105628014
+      ],
+      "reward": -0.07009530812501907,
+      "unsafe_agents": 0,
+      "unsafe_steps": 0
+    },
+    {
+      "action_norm_mean": 0.43103137612342834,
+      "cost": 0.0,
+      "index": 60,
+      "max_step_cost": 0.0,
+      "min_goal_distances": [
+        0.09389583766460419,
+        0.5893670320510864,
+        0.0012191827408969402
+      ],
+      "reward": -0.4861665666103363,
+      "unsafe_agents": 0,
+      "unsafe_steps": 0
+    },
+    {
+      "action_norm_mean": 0.13831333816051483,
+      "cost": 0.501146674156189,
+      "index": 61,
+      "max_step_cost": 0.501146674156189,
+      "min_goal_distances": [
+        0.0032959922682493925,
+        0.0007984896656125784,
+        0.00034113728906959295
+      ],
+      "reward": -0.10080303251743317,
+      "unsafe_agents": 2,
+      "unsafe_steps": 1
+    },
+    {
+      "action_norm_mean": 0.11121222376823425,
+      "cost": 0.0,
+      "index": 62,
+      "max_step_cost": 0.0,
+      "min_goal_distances": [
+        0.0001886166719486937,
+        0.0012561071198433638,
+        0.0019861471373587847
+      ],
+      "reward": -0.10095546394586563,
+      "unsafe_agents": 0,
+      "unsafe_steps": 0
+    },
+    {
+      "action_norm_mean": 0.1779370754957199,
+      "cost": 0.0,
+      "index": 63,
+      "max_step_cost": 0.0,
+      "min_goal_distances": [
+        0.0003394331142771989,
+        0.0012349400203675032,
+        0.0022057904861867428
+      ],
+      "reward": -0.11996079981327057,
+      "unsafe_agents": 0,
+      "unsafe_steps": 0
+    }
+  ],
+  "evaluation_agents": 3,
+  "full_reach_count_at_0.01": 48,
+  "full_reach_count_at_0.03": 53,
+  "full_reach_count_at_0.05": 57,
+  "full_reach_count_at_0.10": 63,
+  "max_step_cost": 0.5961721539497375,
+  "obstacles": 3,
+  "reach_fraction_at_0.01": 0.890625,
+  "reach_fraction_at_0.03": 0.9375,
+  "reach_fraction_at_0.05": 0.9583333333333334,
+  "reach_fraction_at_0.10": 0.9947916666666666,
+  "reward_mean": -0.1555747283855453,
+  "safe_agent_fraction": 0.984375,
+  "safe_full_reach_count_at_0.01": 46,
+  "safe_full_reach_count_at_0.03": 51,
+  "safe_full_reach_count_at_0.05": 55,
+  "safe_full_reach_count_at_0.10": 61,
+  "seed": 1234,
+  "training_agents": 3,
+  "unsafe_episode_count": 2
+}

@@ -1,5 +1,6 @@
 .DS_Store
 .idea/
+.vscode/
 __pycache__/
 wandb
 logs
@@ -7,4 +8,6 @@ runs/*
 !runs/*/
 runs/*/*
 !runs/*/eval-*.json
+!runs/MPESpread/gate-s1-screening-manifest.json
+!runs/MPESpread/diagnostic-n3-compositional.json
 *.egg-info
