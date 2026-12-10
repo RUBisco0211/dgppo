@@ -1,10 +1,12 @@
 # 当前安全优化：同一 Vh 的时序对齐与训练覆盖
 
-> 2026-12-10。时序对齐候选已在独立工作树实现，4 项时序测试和两臂训练入口测试通过；外围预检、真实 checkpoint 诊断与 100-update 配对已交由 tmux 后台顺序执行。覆盖增量尚未实现，本轮不叠加。历史方案与阴性结果仅在 [failed-attempts](../failed-attempts/README.md) 简记。
+> 2026-12-10。时序对齐候选已在独立工作树实现，4 项时序测试、两臂训练入口测试及全新/恢复训练外围预检通过。首轮在冻结诊断的数值检查退出，未进入 100-update 配对；检查路径已修正，继续同一候选验证。覆盖增量尚未实现，本轮不叠加。历史方案与阴性结果仅在 [failed-attempts](../failed-attempts/README.md) 简记。
 
 本目录只维护这一份当前方案文档；已退出方案和未启用的历史备选统一移至 failed-attempts，不继续维护独立综述、旧计划或候选清单。
 
-本轮基线为完整方法提交 `c2e649f`，实验实现提交 `0fc928c`，工作树 `vh-query-alignment/dgppo`。状态与逐轨迹结果位于该树的 `runs/vh-alignment/target100-v1/`；Target seed 0 两臂各 100 update，开发场景 seed 5678，3→3/3→5 各 64 条，完成或失败通过 codex queue 返回启动会话。
+本轮基线为完整方法提交 `c2e649f`，算法实现提交 `0fc928c`、诊断修正提交 `70fa5ad`，工作树 `vh-query-alignment/dgppo`。首轮失败状态保留在该树的 `runs/vh-alignment/target100-v1/`，后续完整流水线使用独立目录 `target100-v2/`；Target seed 0 两臂各 100 update，开发场景 seed 5678，3→3/3→5 各 64 条，完成或失败通过 codex queue 返回启动会话。
+
+首轮退出不构成安全优化效果的阴性结论：未编译 actor 前向与采集器 JIT 路径最大 carry 差异为 `2.12714e-5`，高于原检查阈值 `2e-6`。独立复核中，JIT 前向与实际采集的非末步 post carry、mode 与 sample 的编码、相同 key 重复采集均完全一致；旧 pre 与实际 post 的最大差异则为 `1.99392`。诊断改为匹配实际训练的 JIT 路径，保留原阈值及实际记录精确相等检查，不改算法。
 
 ## 目标与保留项
 
