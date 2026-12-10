@@ -11,5 +11,19 @@
 | S1：补偿任务门控 + 原局部惩罚 | Spread seed 0，各续训 499 update、两批各 64 场景。3→7 平均 cost/碰撞有改善，但 reward 下降、3→3 安全完成数下降，严重长尾改善未稳定复现 | 已否决为主线；没有保住任务表现，且恢复原惩罚撤销了已有补偿设计的一部分 | [来源与 12 份评估文件指纹](../../../runs/MPESpread/gate-s1-screening-manifest.json) |
 | 边界 critic 补样 / 加权 | 冻结策略拟合诊断的预测改善不稳定，漏报仍高；未建立策略安全改善证据 | 证据不足、暂缓；冻结拟合不能视为新策略的安全收益，不排除未来有针对性的 Vh 修补 | [普通拟合](../../../runs/MPESpread/boundary-fit-ordinary-seed20261208.json)、[边界加权](../../../runs/MPESpread/boundary-fit-boundary_weighted-seed20261208.json) |
 | 图局部补偿 B1/B2 | 五组冻结策略诊断作用弱；例如 100k 随机 7-agent 的首次碰撞前 10 步窗口中，551 个全局放行 agent-step 仅被 B1 关闭 1 个、B2 为 0 | 归入失败尝试，停止推进；未进行 B1/B2 策略训练，不表述为训练后已证无效 | 详细设计、五份诊断 JSON 与参考脚本可从 Git 提交 `e8a8c60` 的 `docs/graph-local-compensation/` 回溯 |
+| 参数步最小安全修正 | Target seed 0、两臂各 100 update、各 64 场景：3→3 候选完成 61 对 63、碰撞 7 对 8；3→5 完成 61 对 60、碰撞 21 对 20。仅 1/100 次接受修正 | 本最小版初筛未达目标，停止扩训；不外推所有参数步方法无效，也不否定组合理论 | 实验提交 `a2b2131`，`runs/safety-step/target100-v2/{status,audit}.json` 与逐轨迹 eval JSON |
 
-未经训练验证的 Vh-floor、margin 原型不列为“已验证失败”。主方法在 Line/Formation 迁移中的负面结果仍属于正式对照证据，保留在 [experiments.md](../experiments.md)，不因整理失败尝试而删除。
+## 未启用的历史备选（未证失败）
+
+这些只曾提出或有旧原型记录，不是当前进行方案，也没有被记作实验无效。
+
+| 备选 | 保留的简记 | 状态 |
+|---|---|---|
+| 轨迹碰撞事件约束、团队联合梯度版本 | 用原交互事件或团队标量构造额外安全优化信号；需核对联合信用分配与随机/确定性口径 | 未完成策略配对，不作为当前主线 |
+| Vh 即时一致性、Vh-floor / margin | 曾考虑即时下界损失及独立原型；旧原型工作树已失效，未找到可核验的训练对照 | 未启用或记录不足，未判失败 |
+| 校准误差后的可靠盈余 | 曾推导 `r*≤U⁺−(1−κ)L`，再按同通道补偿 | 缺少可用联合误差界，未实施 |
+| 独立风险头、已知模型的动作过滤 | 前者未采用，后者不满足当前未知模型信息边界 | 已撤回推荐，非实验失败 |
+
+旧调研、critic 文献核查、参数步编排及候选比较的完整文档可从提交 `57192cf` 的 `docs/compose-dgcbf/safety-optimization/` 回溯；图局部补偿的旧档见表中 `e8a8c60`。当前方案统一见 [safety-optimization](../safety-optimization/README.md)。
+
+主方法在 Line/Formation 迁移中的负面结果仍属于正式对照证据，保留在 [experiments.md](../experiments.md)，不因整理失败尝试而删除。
