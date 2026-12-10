@@ -22,6 +22,7 @@ def main():
     parser.add_argument('--run', type=Path, required=True)
     parser.add_argument('--out', type=Path, required=True)
     parser.add_argument('--checkpoint', default='100001')
+    parser.add_argument('--num-agents', type=int, default=None)
     parser.add_argument('--episodes', type=int, default=64)
     parser.add_argument('--seed', type=int, default=1234)
     args = parser.parse_args()
@@ -32,7 +33,8 @@ def main():
         config = yaml.load(file, Loader=yaml.UnsafeLoader)
     if config.env != 'MPETarget':
         raise ValueError('This evaluator is only for MPETarget')
-    env = make_env('MPETarget', num_agents=config.num_agents, num_obs=config.obs)
+    eval_agents = config.num_agents if args.num_agents is None else args.num_agents
+    env = make_env('MPETarget', num_agents=eval_agents, num_obs=config.obs)
     algo = make_algo(
         algo=config.algo, env=env, node_dim=env.node_dim,
         edge_dim=env.edge_dim, state_dim=env.state_dim,
