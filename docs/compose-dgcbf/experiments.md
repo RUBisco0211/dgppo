@@ -21,7 +21,9 @@ Formation 三个 seed 的主实验 run 均已位于 `logs/n3/MPEFormation/`；�
 
 ## MPESpread 评估口径
 
-评估均使用 seed 1234；每种规模各有 64 条确定性轨迹，同规模的两种方法使用配对初始场景，每条最多 128 步。`reward` 越高越好；`cost` 是每步所有 agent 和安全通道的最大正 cost，沿轨迹求和后再取轨迹均值。碰撞轨迹指至少有一步正 cost；**到达率**按目标统计，指每个目标在轨迹中曾有任意 agent 进入其 0.05 范围的比例，**全部目标到达**指所有目标均满足此条件，均不要求同一时刻覆盖。这不是逐 agent 到达率。3→3 与 5→5 对照均覆盖训练 seed 0、1、2；3→5、3→7 迁移和 7→7 从头训练对照仍只覆盖训练 seed 0。
+本轮补评估已完成：新增 44 份 JSON（2,816 条轨迹），并沿用 MPESpread seed 0 的 4 份迁移结果，共覆盖四个环境、两种方法、三个训练 seed 的 3→5 / 3→7 共 48 组评估。已逐文件核对配置、checkpoint、64 条轨迹的完整性，并重算 reward、cost、安全率和任务指标；来源与文件指纹见[补评估核对记录](transfer-eval-audit.json)。同规模仍重复使用 seed 1234 的同一批 64 个初始场景，这些记录不能视为相互独立的场景样本。
+
+评估均使用 seed 1234；每种规模各有 64 条确定性轨迹，同规模的两种方法使用配对初始场景，每条最多 128 步。`reward` 越高越好；`cost` 是每步所有 agent 和安全通道的最大正 cost，沿轨迹求和后再取轨迹均值。碰撞轨迹指至少有一步正 cost；**到达率**按目标统计，指每个目标在轨迹中曾有任意 agent 进入其 0.05 范围的比例，**全部目标到达**指所有目标均满足此条件，均不要求同一时刻覆盖。这不是逐 agent 到达率。3→3、3→5、3→7 迁移与 5→5 对照均覆盖训练 seed 0、1、2；7→7 从头训练对照仍只覆盖训练 seed 0。
 
 ## 100k：当前方案与原版同场景对照
 
@@ -52,29 +54,43 @@ Formation 三个 seed 的主实验 run 均已位于 `logs/n3/MPEFormation/`；�
 
 局部补偿版在三个训练 seed 上的 reward 和到达率均较高，但到达率优势从 seed 0 的 3.6 个百分点降至 seed 2 的 0.5 个百分点。安全表现不一致：seed 1 的碰撞及 cost 低于 DGPPO，seed 0、2 则更高。三 seed 合计的碰撞轨迹为 6/192 对 3/192；192 条包含同一批 64 个初始场景在不同训练 seed 下的重复评估，不能当作 192 个独立场景。逐轨迹数据：seed 1 [DGPPO](../../runs/MPESpread/eval-n3-dgppo-seed1-100k-64.json)、[局部补偿](../../runs/MPESpread/eval-n3-compositional_local_dgppo-seed1-100k-64.json)；seed 2 [DGPPO](../../runs/MPESpread/eval-n3-dgppo-seed2-100k-64.json)、[局部补偿](../../runs/MPESpread/eval-n3-compositional_local_dgppo-seed2-100k-64.json)。
 
-## 3→5：现有 100k 策略的零样本泛化
+## 3→5：三个训练 seed 的 100k 零样本泛化
 
-原 DGPPO 与局部补偿版使用上述最终 checkpoint，在 5 agent、3 障碍物、面积 1.5 的 MPESpread 环境中评估；两者使用 seed 1234 的相同 64 个初始场景、相同的确定性评估流程。未进行 5-agent 训练。训练时 3-agent 场地面积也是 1.5，因此此处同时增加了智能体密度，与论文附录 C.8 保持密度的 8→512 泛化测试口径不同。
+原 DGPPO 与局部补偿版使用上述 3-agent 最终 checkpoint（seed 0 的 DGPPO 为 `latest`，其余均为 `100001`），在 5 agent、3 障碍物、面积 1.5 的 MPESpread 环境中直接评估；每个训练 seed 使用 seed 1234 的相同 64 个初始场景、相同的确定性评估流程。未进行 5-agent 训练。训练时 3-agent 场地面积也是 1.5，因此此处同时增加了智能体密度，与论文附录 C.8 保持密度的 8→512 泛化测试口径不同。
 
-| 方法 | reward ↑ | cost ↓ | 碰撞轨迹 ↓ | 到达率 ↑ | 全部目标到达轨迹 ↑ |
-|---|---:|---:|---:|---:|---:|
-| 原 DGPPO | -0.256 | **0.251** | **4/64** | 90.6% | 38/64 |
-| **局部补偿** | **-0.161** | 0.414 | 7/64 | **93.1%** | **47/64** |
+| 训练 seed | 方法 | reward ↑ | cost ↓ | 碰撞轨迹 ↓ | agent 全轨迹安全率 ↑ | 到达率 ↑ | 全部目标到达 ↑ | 无碰撞全部到达 ↑ |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|
+| 0 | DGPPO | -0.256 | **0.251** | **4/64** | **97.8%** | 90.6% | 38/64 | 36/64 |
+| 0 | 局部补偿 | **-0.161** | 0.414 | 7/64 | 97.5% | **93.1%** | **47/64** | **42/64** |
+| 1 | DGPPO | -0.203 | **0.146** | **5/64** | **97.8%** | 93.1% | 43/64 | **41/64** |
+| 1 | 局部补偿 | **-0.184** | 0.697 | 10/64 | 96.2% | **93.4%** | **44/64** | 39/64 |
+| 2 | DGPPO | -0.190 | **0.000** | **0/64** | **100.0%** | **93.8%** | **44/64** | **44/64** |
+| 2 | 局部补偿 | **-0.183** | 0.257 | 5/64 | 97.2% | 92.8% | 43/64 | 40/64 |
+| **三 seed 平均 / 合计** | **DGPPO** | **-0.216** | **0.132** | **9/192** | **98.5%** | **92.5%** | **125/192** | **121/192** |
+| **三 seed 平均 / 合计** | **局部补偿** | **-0.176** | **0.456** | **22/192** | **97.0%** | **93.1%** | **134/192** | **121/192** |
 
-任务优势在 3→5 仍存在：局部补偿的平均 reward 高 0.096，全部目标到达多 9/64；但平均 cost 高 0.164，碰撞轨迹多 3/64。两者的碰撞轨迹在编号 20、30、47 上重合；局部补偿另在 9、15、32、33 碰撞，原 DGPPO 另在 2 碰撞。增加智能体后两者安全指标都比各自 3→3 结果变差，不能只用任务收益概括泛化表现。这些是同一批评估场景的结果，尚不反映训练随机种子差异。
+补齐三个训练 seed 后，局部补偿版在 3→5 上的 reward 逐 seed 均更高（均值 -0.176 对 -0.216），全部目标到达合计多 9 条（134/192 对 125/192，主要来自 seed 0，seed 2 略低于 DGPPO）。但它的安全指标在三个 seed 上全面弱于 DGPPO：合计碰撞轨迹 22/192 对 9/192，平均 cost 0.456 对 0.132（约 3.5 倍），agent 全轨迹安全率 97.0% 对 98.5%；计入无碰撞约束后，两者的无碰撞全部到达合计打平（均为 121/192）。192 条为同一批 64 个初始场景在三个训练 seed 下的重复评估。
 
-逐轨迹数据：[原 DGPPO](../../runs/MPESpread/eval-n5-dgppo-100k-final-64.json)、[局部补偿](../../runs/MPESpread/eval-n5-compositional-local-100k-final-64.json)。
+逐轨迹数据：seed 0 [原 DGPPO](../../runs/MPESpread/eval-n5-dgppo-100k-final-64.json)、[局部补偿](../../runs/MPESpread/eval-n5-compositional-local-100k-final-64.json)；seed 1 [DGPPO](../../runs/MPESpread/eval-n5-dgppo-train3-seed1-100k-64.json)、[局部补偿](../../runs/MPESpread/eval-n5-compositional_local_dgppo-train3-seed1-100k-64.json)；seed 2 [DGPPO](../../runs/MPESpread/eval-n5-dgppo-train3-seed2-100k-64.json)、[局部补偿](../../runs/MPESpread/eval-n5-compositional_local_dgppo-train3-seed2-100k-64.json)。
 
-## 3→7：同一策略的零样本泛化
+## 3→7：三个训练 seed 的 100k 零样本泛化
 
-在 7 agent、3 障碍物、面积 1.5 的环境中，沿用上述 3-agent 最终 checkpoint；评估 seed、64 条初始场景、128 步和到达判定均与 3→5 相同。
+在 7 agent、3 障碍物、面积 1.5 的环境中，沿用上述三个训练 seed 的 3-agent 最终 checkpoint；评估 seed、64 条初始场景、128 步和到达判定均与 3→5 相同。
 
-| 方法 | reward ↑ | cost ↓ | 碰撞轨迹 ↓ | 到达率 ↑ | 全部目标到达轨迹 ↑ |
-|---|---:|---:|---:|---:|---:|
-| 原 DGPPO | -0.259 | **0.621** | **10/64** | 87.5% | 22/64 |
-| 局部补偿 | **-0.172** | 2.115 | 31/64 | **92.4%** | **35/64** |
+| 训练 seed | 方法 | reward ↑ | cost ↓ | 碰撞轨迹 ↓ | agent 全轨迹安全率 ↑ | 到达率 ↑ | 全部目标到达 ↑ | 无碰撞全部到达 ↑ |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|
+| 0 | DGPPO | -0.259 | **0.621** | **10/64** | **96.7%** | 87.5% | 22/64 | **18/64** |
+| 0 | 局部补偿 | **-0.172** | 2.115 | 31/64 | 84.4% | **92.4%** | **35/64** | 15/64 |
+| 1 | DGPPO | -0.218 | **0.936** | **12/64** | **96.4%** | **91.7%** | **35/64** | **30/64** |
+| 1 | 局部补偿 | **-0.196** | 1.779 | 20/64 | 93.3% | 90.2% | 29/64 | 21/64 |
+| 2 | DGPPO | -0.195 | **0.163** | **6/64** | **97.8%** | 92.0% | 34/64 | **32/64** |
+| 2 | 局部补偿 | **-0.187** | 0.584 | 15/64 | 93.5% | **92.9%** | **37/64** | 29/64 |
+| **三 seed 平均 / 合计** | **DGPPO** | **-0.224** | **0.573** | **28/192** | **96.9%** | **90.4%** | **91/192** | **80/192** |
+| **三 seed 平均 / 合计** | **局部补偿** | **-0.185** | **1.493** | **66/192** | **90.4%** | **91.8%** | **101/192** | **65/192** |
 
-局部补偿版的到达率仍高 4.9 个百分点，但碰撞轨迹多 21/64，平均 cost 约为原版的 3.4 倍。随评估 agent 从 3 增至 7，两种方法的全部目标到达数均下降，局部补偿版的安全退化更明显。这是固定面积下的更高密度测试，仅覆盖一个训练 seed。逐轨迹数据：[原 DGPPO](../../runs/MPESpread/eval-n7-dgppo-train3-100k-seed1234-64.json)、[局部补偿](../../runs/MPESpread/eval-n7-compositional-local-train3-100k-seed1234-64.json)。
+在这批配对场景中，3→7 下的安全退化在三个训练 seed 上均有出现：局部补偿版在全部三个 seed 上碰撞轨迹均多于 DGPPO（合计 66/192 对 28/192，约 2.36 倍），平均 cost 为 1.493 对 0.573（约 2.6 倍），agent 全轨迹安全率降至 90.4% 对 96.9%。尽管局部补偿版仍保持更高的平均 reward（-0.185 对 -0.224）与略高的全部目标到达（101/192 对 91/192），但无碰撞全部到达在三个 seed 上全部落后于 DGPPO（合计 65/192 对 80/192）。这些结果支持跨训练 seed 的同向观察，不代表已经证明对其他初始场景分布的统计显著性。
+
+逐轨迹数据：seed 0 [原 DGPPO](../../runs/MPESpread/eval-n7-dgppo-train3-100k-seed1234-64.json)、[局部补偿](../../runs/MPESpread/eval-n7-compositional-local-train3-100k-seed1234-64.json)；seed 1 [DGPPO](../../runs/MPESpread/eval-n7-dgppo-train3-seed1-100k-64.json)、[局部补偿](../../runs/MPESpread/eval-n7-compositional_local_dgppo-train3-seed1-100k-64.json)；seed 2 [DGPPO](../../runs/MPESpread/eval-n7-dgppo-train3-seed2-100k-64.json)、[局部补偿](../../runs/MPESpread/eval-n7-compositional_local_dgppo-train3-seed2-100k-64.json)。
 
 ## 5→5：从头训练 100k 的同预算对照
 
@@ -119,6 +135,33 @@ Formation 三个 seed 的主实验 run 均已位于 `logs/n3/MPEFormation/`；�
 
 三个训练 seed 中，局部补偿版的 reward 和到达率都更高，全员到达合计 189/192 对 165/192；但碰撞轨迹也都更多，合计 22/192 对 15/192，平均 cost 分别为 0.564 和 0.294。seed 1 局部补偿版的平均 cost 受第 24 号轨迹的 50.60 主导（64 条总 cost 69.50），不能把该均值差解读成所有场景普遍更危险。三个训练 seed 重复使用同一批 64 个评估场景，192 条结果不能当作 192 个独立初始场景。逐轨迹数据：seed 0 [DGPPO](../../runs/MPETarget/eval-n3-dgppo-seed0-100k-64.json)、[局部补偿](../../runs/MPETarget/eval-n3-compositional_local_dgppo-seed0-100k-64.json)；seed 1 [DGPPO](../../runs/MPETarget/eval-n3-dgppo-seed1-100k-64.json)、[局部补偿](../../runs/MPETarget/eval-n3-compositional_local_dgppo-seed1-100k-64.json)；seed 2 [DGPPO](../../runs/MPETarget/eval-n3-dgppo-seed2-100k-64.json)、[局部补偿](../../runs/MPETarget/eval-n3-compositional_local_dgppo-seed2-100k-64.json)。
 
+### MPETarget 3→5 与 3→7：三个训练 seed 的零样本泛化
+
+使用上述 3-agent 100k（`100001`）checkpoint，在固定面积 1.5、3 障碍物下直接评估 5 agent 与 7 agent，评估口径与 3→3 相同（64 条配对确定性场景，eval seed 1234）。
+
+| 规模 | 训练 seed | 方法 | reward ↑ | cost ↓ | 碰撞轨迹 ↓ | agent 全轨迹安全率 ↑ | 到达率 ↑ | 全员到达 ↑ | 无碰撞全员到达 ↑ |
+|---|---:|---|---:|---:|---:|---:|---:|---:|---:|
+| 3→5 | 0 | DGPPO | -0.464 | **1.372** | **13/64** | **93.4%** | 81.2% | 25/64 | 23/64 |
+| 3→5 | 0 | 局部补偿 | **-0.208** | 1.618 | 29/64 | 84.1% | **99.7%** | **63/64** | **34/64** |
+| 3→5 | 1 | DGPPO | -0.281 | **0.920** | **17/64** | **92.5%** | **96.9%** | **54/64** | **37/64** |
+| 3→5 | 1 | 局部补偿 | **-0.255** | 1.666 | 24/64 | 88.4% | 96.2% | 53/64 | 35/64 |
+| 3→5 | 2 | DGPPO | -0.289 | **1.014** | **16/64** | **90.3%** | 97.8% | 57/64 | **45/64** |
+| 3→5 | 2 | 局部补偿 | **-0.195** | 1.365 | 24/64 | 86.2% | **98.8%** | **61/64** | 38/64 |
+| **3→5** | **三 seed 平均 / 合计** | **DGPPO** | **-0.345** | **1.102** | **46/192** | **92.1%** | **92.0%** | **136/192** | **105/192** |
+| **3→5** | **三 seed 平均 / 合计** | **局部补偿** | **-0.219** | **1.549** | **77/192** | **86.3%** | **98.2%** | **177/192** | **107/192** |
+| 3→7 | 0 | DGPPO | -0.532 | 4.549 | **37/64** | **84.8%** | 73.2% | 5/64 | 1/64 |
+| 3→7 | 0 | 局部补偿 | **-0.230** | **3.727** | 48/64 | 76.8% | **98.9%** | **59/64** | **15/64** |
+| 3→7 | 1 | DGPPO | -0.326 | **1.978** | **28/64** | **88.8%** | 94.2% | 41/64 | **25/64** |
+| 3→7 | 1 | 局部补偿 | **-0.277** | 4.547 | 40/64 | 79.0% | **96.0%** | **48/64** | 19/64 |
+| 3→7 | 2 | DGPPO | -0.349 | **3.071** | **36/64** | **80.8%** | 91.5% | 38/64 | **18/64** |
+| 3→7 | 2 | 局部补偿 | **-0.201** | 3.302 | 48/64 | 75.0% | **98.4%** | **58/64** | 16/64 |
+| **3→7** | **三 seed 平均 / 合计** | **DGPPO** | **-0.402** | **3.199** | **101/192** | **84.8%** | **86.3%** | **84/192** | **44/192** |
+| **3→7** | **三 seed 平均 / 合计** | **局部补偿** | **-0.236** | **3.859** | **136/192** | **76.9%** | **97.8%** | **165/192** | **50/192** |
+
+MPETarget 的跨规模迁移呈现出与 MPESpread 一致的“高任务完成、低安全性”权衡，但任务幅度更突出：在 3→5 和 3→7 上，局部补偿版的平均 reward 和全员到达大幅领先（3→7 全员到达合计 165/192 对 84/192，近乎翻倍；到达率 97.8% 对 86.3%）。同时，局部补偿版在两种规模的全部三个 seed 上碰撞轨迹均更多（3→5 为 77/192 对 46/192，3→7 为 136/192 对 101/192），agent 全轨迹安全率分别低约 5.8 和 7.9 个百分点。因此，无碰撞全员到达合计仅微弱领先（3→5 为 107 对 105，3→7 为 50 对 44），且该合计领先由任务完成较低的 DGPPO seed 0 对照贡献；seed 1、2 的无碰撞全员到达均为 DGPPO 更高。这些评估本身不能判定 seed 0 表现较低的训练原因。
+
+逐轨迹数据（3→5）：seed 0 [DGPPO](../../runs/MPETarget/eval-n5-dgppo-train3-seed0-100k-64.json)、[局部补偿](../../runs/MPETarget/eval-n5-compositional_local_dgppo-train3-seed0-100k-64.json)；seed 1 [DGPPO](../../runs/MPETarget/eval-n5-dgppo-train3-seed1-100k-64.json)、[局部补偿](../../runs/MPETarget/eval-n5-compositional_local_dgppo-train3-seed1-100k-64.json)；seed 2 [DGPPO](../../runs/MPETarget/eval-n5-dgppo-train3-seed2-100k-64.json)、[局部补偿](../../runs/MPETarget/eval-n5-compositional_local_dgppo-train3-seed2-100k-64.json)。逐轨迹数据（3→7）：seed 0 [DGPPO](../../runs/MPETarget/eval-n7-dgppo-train3-seed0-100k-64.json)、[局部补偿](../../runs/MPETarget/eval-n7-compositional_local_dgppo-train3-seed0-100k-64.json)；seed 1 [DGPPO](../../runs/MPETarget/eval-n7-dgppo-train3-seed1-100k-64.json)、[局部补偿](../../runs/MPETarget/eval-n7-compositional_local_dgppo-train3-seed1-100k-64.json)；seed 2 [DGPPO](../../runs/MPETarget/eval-n7-dgppo-train3-seed2-100k-64.json)、[局部补偿](../../runs/MPETarget/eval-n7-compositional_local_dgppo-train3-seed2-100k-64.json)。
+
 ## MPELine 3→3：三个训练 seed 的对照
 
 两种方法均从头训练 100k update，seed 0 的 `72000` 与三个 seed 的最终 `100001` checkpoint 齐全；评估使用 seed 1234 的同一批 64 条确定性轨迹，每条 128 步。任务指标是**最后一步**的 3 个队形目标中，有任意 agent 进入各目标 0.05 范围的比例；“整条队形完成”指最后一步三个目标均覆盖。它与 MPETarget 的轨迹内曾到达口径不同。
@@ -150,6 +193,32 @@ Formation 三个 seed 的主实验 run 均已位于 `logs/n3/MPEFormation/`；�
 | 2 | 局部补偿 | -0.104 | 0.249 | 5/64 | 99.5% | 63/64 |
 
 三个训练 seed 的完整编队数逐 seed 均打平，合计均为 189/192；局部补偿版的 reward 则逐 seed 均更低，三 seed 均值为 -0.117 对 -0.100。局部补偿版仅在 seed 0 消除了这批场景的碰撞，seed 1、2 的 cost 和碰撞轨迹均更高；合计碰撞为 11/192 对 10/192，平均 cost 为 0.168 对 0.097（顺序均为局部补偿版、DGPPO）。最终目标覆盖率接近饱和，均值为 99.3% 对 99.5%，不能单靠它区分任务过程表现。当前结果不支持稳定的任务或安全优势。三个训练 seed 重复使用同一批 64 个初始场景，192 条结果不能视为 192 个独立场景。逐轨迹数据：seed 0 [DGPPO](../../runs/MPEFormation/eval-n3-dgppo-seed0-100k-64.json)、[局部补偿](../../runs/MPEFormation/eval-n3-compositional_local_dgppo-seed0-100k-64.json)；seed 1 [DGPPO](../../runs/MPEFormation/eval-n3-dgppo-seed1-100k-64.json)、[局部补偿](../../runs/MPEFormation/eval-n3-compositional_local_dgppo-seed1-100k-64.json)；seed 2 [DGPPO](../../runs/MPEFormation/eval-n3-dgppo-seed2-100k-64.json)、[局部补偿](../../runs/MPEFormation/eval-n3-compositional_local_dgppo-seed2-100k-64.json)。
+
+## MPELine 与 MPEFormation 的 3→5 / 3→7 零样本迁移（本批均未完成完整队形）
+
+对上述 MPELine 和 MPEFormation 三个训练 seed 的 3-agent 100k 策略直接执行 3→5 与 3→7 评估（固定面积 1.5、3 障碍物、eval seed 1234、64 条配对场景），两种方法均无法完成目标队形（整条队形 / 完整编队全部为 **0/192**），且均伴随严重挤碰：
+
+| 环境 | 规模 | 方法（三 seed 平均 / 合计） | reward ↑ | cost ↓ | 碰撞轨迹 ↓ | agent 全轨迹安全率 ↑ | 最终目标覆盖 ↑ | 完整队形 ↑ |
+|---|---|---|---:|---:|---:|---:|---:|---:|
+| MPELine | 3→5 | DGPPO | -0.314 | 24.671 | 150/192 | 58.6% | 49.4% | 0/192 |
+| MPELine | 3→5 | 局部补偿 | -0.350 | 15.596 | 112/192 | 67.6% | 29.0% | 0/192 |
+| MPELine | 3→7 | DGPPO | -0.378 | 29.840 | 172/192 | 52.2% | 14.5% | 0/192 |
+| MPELine | 3→7 | 局部补偿 | -0.376 | 21.309 | 143/192 | 64.6% | 10.6% | 0/192 |
+| MPEFormation | 3→5 | DGPPO | -0.428 | 14.649 | 176/192 | 54.8% | 18.3% | 0/192 |
+| MPEFormation | 3→5 | 局部补偿 | -0.426 | 11.992 | 162/192 | 59.1% | 16.5% | 0/192 |
+| MPEFormation | 3→7 | DGPPO | -0.415 | 37.397 | 192/192 | 28.1% | 10.9% | 0/192 |
+| MPEFormation | 3→7 | 局部补偿 | -0.413 | 28.596 | 189/192 | 31.8% | 9.0% | 0/192 |
+
+代码可确认，这两类迁移同时改变了目标几何，不能仅解释为增加了智能体密度：
+
+- `MPELine` 观测图提供 2 个端点 landmark，目标点由环境另行生成；`num_agents > 3` 时，`landmark2goal` 从不含端点的等分规则变为包含端点的规则，reset 的端点采样规则也改变。这可能造成目标布局与初始场景分布的迁移失配，但现有评估不能证明策略内部只学到了原 3 个位置。局部补偿 seed 0 的 3→5 cost 较低（1.100）、最终覆盖也低（9.7%）；没有运动量记录，不能据此认定策略不移动或已经停滞。
+- `MPEFormation` 观测图提供 1 个中心 landmark，目标点由 `landmark2goal` 按智能体数量生成；从 3-agent 的三角形目标变为五边形或七边形目标，也改变了任务几何。该变化是可能的迁移困难来源，不能仅凭这些汇总数据断言策略向同一批位置聚集是唯一失败原因。
+
+因此，这批结果保留为负面的跨规模评估证据：两种方法均未完成完整队形，局部补偿在部分安全指标上的数值改善同时伴随较低的目标覆盖。它们不足以建立普遍的迁移优势，也不构成对组合安全条件的反例。不同规模分别训练的比较属于另一项实验，本轮不据此扩展训练。
+
+MPELine 逐轨迹数据：3→5 seed 0 [DGPPO](../../runs/MPELine/eval-n5-dgppo-train3-seed0-100k-64.json)、[局部补偿](../../runs/MPELine/eval-n5-compositional_local_dgppo-train3-seed0-100k-64.json)，seed 1 [DGPPO](../../runs/MPELine/eval-n5-dgppo-train3-seed1-100k-64.json)、[局部补偿](../../runs/MPELine/eval-n5-compositional_local_dgppo-train3-seed1-100k-64.json)，seed 2 [DGPPO](../../runs/MPELine/eval-n5-dgppo-train3-seed2-100k-64.json)、[局部补偿](../../runs/MPELine/eval-n5-compositional_local_dgppo-train3-seed2-100k-64.json)；3→7 seed 0 [DGPPO](../../runs/MPELine/eval-n7-dgppo-train3-seed0-100k-64.json)、[局部补偿](../../runs/MPELine/eval-n7-compositional_local_dgppo-train3-seed0-100k-64.json)，seed 1 [DGPPO](../../runs/MPELine/eval-n7-dgppo-train3-seed1-100k-64.json)、[局部补偿](../../runs/MPELine/eval-n7-compositional_local_dgppo-train3-seed1-100k-64.json)，seed 2 [DGPPO](../../runs/MPELine/eval-n7-dgppo-train3-seed2-100k-64.json)、[局部补偿](../../runs/MPELine/eval-n7-compositional_local_dgppo-train3-seed2-100k-64.json)。
+
+MPEFormation 逐轨迹数据：3→5 seed 0 [DGPPO](../../runs/MPEFormation/eval-n5-dgppo-train3-seed0-100k-64.json)、[局部补偿](../../runs/MPEFormation/eval-n5-compositional_local_dgppo-train3-seed0-100k-64.json)，seed 1 [DGPPO](../../runs/MPEFormation/eval-n5-dgppo-train3-seed1-100k-64.json)、[局部补偿](../../runs/MPEFormation/eval-n5-compositional_local_dgppo-train3-seed1-100k-64.json)，seed 2 [DGPPO](../../runs/MPEFormation/eval-n5-dgppo-train3-seed2-100k-64.json)、[局部补偿](../../runs/MPEFormation/eval-n5-compositional_local_dgppo-train3-seed2-100k-64.json)；3→7 seed 0 [DGPPO](../../runs/MPEFormation/eval-n7-dgppo-train3-seed0-100k-64.json)、[局部补偿](../../runs/MPEFormation/eval-n7-compositional_local_dgppo-train3-seed0-100k-64.json)，seed 1 [DGPPO](../../runs/MPEFormation/eval-n7-dgppo-train3-seed1-100k-64.json)、[局部补偿](../../runs/MPEFormation/eval-n7-compositional_local_dgppo-train3-seed1-100k-64.json)，seed 2 [DGPPO](../../runs/MPEFormation/eval-n7-dgppo-train3-seed2-100k-64.json)、[局部补偿](../../runs/MPEFormation/eval-n7-compositional_local_dgppo-train3-seed2-100k-64.json)。
 
 ## 100k 后续训：权重筛选与原权重至 110k
 
@@ -192,7 +261,7 @@ Formation 三个 seed 的主实验 run 均已位于 `logs/n3/MPEFormation/`；�
 
 ## 下一步判别实验
 
-补做 3-agent 训练 seed 1、2 的 3→5、3→7 直接迁移评估，以检查跨规模任务收益及安全代价是否稳定。要验证[理论中的补偿机制](compositional-dgcbf.md#1-有符号证书与组合条件)是否真正解除局部约束造成的任务停滞，还需构造可执行补偿动作存在、原逐局部残差条件拒绝该动作的配对场景；当前到达率变化本身不能证明这一机制。5→5 的 seed 0 两条高 cost 轨迹也值得单独诊断。
+3-agent 训练全量三个 seed 在四个 MPE 环境上的 3→5、3→7 直接迁移评估均已补齐。要验证[理论中的补偿机制](compositional-dgcbf.md#显式补偿的组合式-dgcbf)是否真正解除局部约束造成的任务停滞，还需构造可执行补偿动作存在、原逐局部残差条件拒绝该动作的配对场景；当前到达率变化本身不能证明这一机制。5→5 的 seed 0 两条高 cost 轨迹也值得单独诊断。
 
 ## 对照 DGPPO 论文：还需要什么证据
 
@@ -204,6 +273,6 @@ Formation 三个 seed 的主实验 run 均已位于 `logs/n3/MPEFormation/`；�
 |---|---|---|
 | 汇报前 | 用现有 100k 的 MPESpread 3→3、3→5 配对结果展示任务与安全的真实权衡；并列展示上面的 30k “仅改局部惩罚”消融 | 任务收益是否伴随安全代价；局部任务门控改变是否与任务收益相关 |
 | 下一步 | 在相同初始状态下构造“原逐 agent 约束拒绝、组合约束允许”的场景，记录接受动作、补偿残差、到达和碰撞 | 局部补偿是否**实际**缓解约束导致的停滞，而非仅相关的到达率提升 |
-| 结论强化 | 用已有训练 seed 1、2 补做 3→5、3→7 迁移评估；再到论文主场景 LiDAR Spread 做 DGPPO 同预算对照 | 泛化收益及安全代价是否稳定，是否跨场景成立 |
+| 结论强化 | 在论文主场景 LiDAR Spread / Target 做 DGPPO 同预算对照，并在保持密度口径下测试规模泛化 | 任务收益及安全代价是否跨场景与同密度缩放成立 |
 
 论文附录 D 的 Target/GCBF+ 死锁图 15 证明的是 **DGPPO 对 GCBF+** 的长时域优化优势，不能作为我们相对 DGPPO 的局部补偿机制证据。[论文附录 D](https://arxiv.org/html/2502.03640)，图 15。
