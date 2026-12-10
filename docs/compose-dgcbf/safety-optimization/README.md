@@ -20,6 +20,6 @@
 
 候选稳定前只做必要的小规模配对，不将完整消融设为前置否决。共同检查任务完成率、碰撞率、无碰撞完整任务完成率及严重长尾，并监控补偿活性与运动量。当前没有确定长训练预算。
 
-已退出或未达到目标的尝试只在 [failed-attempts](../failed-attempts/README.md) 简记。B1/B2 仅有冻结诊断、尚未证明训练收益，仍在[独立档案](../../graph-local-compensation/README.md)暂存，不视为已验证训练失败。其他工作树的 Vh-floor、margin 原型也未在本轮验证或合并。
+已退出或未达到目标的尝试只在 [failed-attempts](../failed-attempts/README.md) 简记，包括停止推进的 B1/B2 图局部补偿。其他工作树的 Vh-floor、margin 原型未在本轮验证或合并，不作为已证实有效或失败的结果。
 
 主方法见[理论](../compositional-dgcbf.md)，正式结果见[实验记录](../experiments.md)。代码和实验工作继续遵循 [AGENTS.md](../../../AGENTS.md) 的独立工作树、Conda、train-support 和 tmux 约定。
