@@ -1,8 +1,10 @@
 # 当前安全优化：同一 Vh 的时序对齐与训练覆盖
 
-> 2026-12-10。方案与源码语义已核查，尚未实现或运行本方案的训练。先验证时序修补，再单独验证覆盖增量。历史方案与阴性结果仅在 [failed-attempts](../failed-attempts/README.md) 简记。
+> 2026-12-10。时序对齐候选已在独立工作树实现，4 项时序测试和两臂训练入口测试通过；外围预检、真实 checkpoint 诊断与 100-update 配对已交由 tmux 后台顺序执行。覆盖增量尚未实现，本轮不叠加。历史方案与阴性结果仅在 [failed-attempts](../failed-attempts/README.md) 简记。
 
 本目录只维护这一份当前方案文档；已退出方案和未启用的历史备选统一移至 failed-attempts，不继续维护独立综述、旧计划或候选清单。
+
+本轮基线为完整方法提交 `c2e649f`，实验实现提交 `0fc928c`，工作树 `vh-query-alignment/dgppo`。状态与逐轨迹结果位于该树的 `runs/vh-alignment/target100-v1/`；Target seed 0 两臂各 100 update，开发场景 seed 5678，3→3/3→5 各 64 条，完成或失败通过 codex queue 返回启动会话。
 
 ## 目标与保留项
 
