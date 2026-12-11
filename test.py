@@ -12,6 +12,8 @@ import jax.random as jr
 import numpy as np
 import yaml
 
+from matplotlib.animation import writers
+
 from dgppo.algo import make_algo
 from dgppo.env import make_env
 from dgppo.trainer.utils import test_rollout
@@ -173,11 +175,12 @@ def test(args):
 
     videos_dir = pathlib.Path(path) / "videos" / f"{step}"
     videos_dir.mkdir(exist_ok=True, parents=True)
+    video_ext = "mp4" if writers.is_available("ffmpeg") else "gif"
     for ii, (rollout, Ta_is_unsafe) in enumerate(zip(rollouts, is_unsafes)):
         safe_rate = rates[ii] * 100
         video_name = f"n{num_agents}_epi{ii:02}_reward{rewards[ii]:.3f}_cost{costs[ii]:.3f}_sr{safe_rate:.0f}"
         viz_opts = {}
-        video_path = videos_dir / f"{stamp_str}_{video_name}.mp4"
+        video_path = videos_dir / f"{stamp_str}_{video_name}.{video_ext}"
         env.render_video(rollout, video_path, Ta_is_unsafe, viz_opts, dpi=args.dpi)
 
 

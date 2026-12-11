@@ -40,6 +40,8 @@ class ComposeDGPPO(DGPPO):
     _LOCAL_COST_ENVS = frozenset({
         'MPETarget', 'MPESpread', 'MPELine', 'MPEFormation', 'MPECorridor',
         'LidarSpread', 'LidarTarget', 'LidarLine', 'LidarBicycleTarget',
+        'CamarEnv', 'CamarRandomGrid', 'CamarCorridor', 'CamarCrossroads',
+        'CamarDiffDriveRandomGrid',
     })
 
     def __init__(self, env, *args, **kwargs):

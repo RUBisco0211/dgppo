@@ -11,3 +11,4 @@ runs/*/*
 !runs/MPESpread/gate-s1-screening-manifest.json
 !runs/MPESpread/diagnostic-n3-compositional.json
 *.egg-info
+third_party/

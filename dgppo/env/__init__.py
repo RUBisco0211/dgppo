@@ -4,6 +4,13 @@ from .base import MultiAgentEnv
 from dgppo.env.mpe import MPETarget, MPESpread, MPELine, MPEFormation, MPECorridor, MPEConnectSpread
 from dgppo.env.lidar_env import LidarSpread, LidarTarget, LidarLine, LidarBicycleTarget
 from dgppo.env.vmas import VMASWheel, VMASReverseTransport
+from dgppo.env.camar import (
+    CamarEnv,
+    CamarRandomGrid,
+    CamarCorridor,
+    CamarCrossroads,
+    CamarDiffDriveRandomGrid,
+)
 
 
 ENV = {
@@ -20,6 +27,10 @@ ENV = {
     'LidarBicycleTarget': LidarBicycleTarget,
     'VMASReverseTransport': VMASReverseTransport,
     'VMASWheel': VMASWheel,
+    'CamarRandomGrid': CamarRandomGrid,
+    'CamarCorridor': CamarCorridor,
+    'CamarCrossroads': CamarCrossroads,
+    'CamarDiffDriveRandomGrid': CamarDiffDriveRandomGrid,
 }
 
 
@@ -35,8 +46,21 @@ def make_env(
         n_rays: Optional[int] = None,
 ) -> MultiAgentEnv:
     assert env_id in ENV.keys(), f'Environment {env_id} not implemented.'
-    params = ENV[env_id].PARAMS
+    env_cls = ENV[env_id]
+    params = dict(env_cls.PARAMS)
     max_step = DEFAULT_MAX_STEP if max_step is None else max_step
+    if issubclass(env_cls, CamarEnv):
+        if num_obs is not None:
+            params['top_k_obs'] = num_obs
+        if full_observation:
+            area_size = params['default_area_size']
+            params['comm_radius'] = area_size * 10
+        return env_cls(
+            num_agents=num_agents,
+            area_size=None,
+            max_step=max_step,
+            params=params,
+        )
     if num_obs is not None:
         params['n_obs'] = num_obs
     if n_rays is not None:
@@ -44,7 +68,7 @@ def make_env(
     if full_observation:
         area_size = params['default_area_size']
         params['comm_radius'] = area_size * 10
-    return ENV[env_id](
+    return env_cls(
         num_agents=num_agents,
         area_size=None,
         max_step=max_step,
