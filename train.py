@@ -3,6 +3,9 @@ import datetime
 import os
 import pickle
 from pathlib import Path
+
+os.environ.setdefault("XLA_PYTHON_CLIENT_PREALLOCATE", "false")
+
 import numpy as np
 import wandb
 import yaml
@@ -32,7 +35,6 @@ def train(args):
         raise ValueError('--cbf-schedule-steps must be positive')
 
     # set up environment variables and seed
-    os.environ["XLA_PYTHON_CLIENT_PREALLOCATE"] = "false"
     wandb_mode = args.wandb_mode
     if wandb_mode == 'auto':
         wandb_mode = 'online' if is_connected() else 'offline'
@@ -40,6 +42,8 @@ def train(args):
     if args.debug:
         wandb_mode = 'disabled'
         os.environ["JAX_DISABLE_JIT"] = "True"
+        import jax
+        jax.config.update("jax_disable_jit", True)
     os.environ["WANDB_MODE"] = wandb_mode
 
     # create environments

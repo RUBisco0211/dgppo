@@ -1,5 +1,6 @@
 import jax
 import jax.numpy as jnp
+import numpy as np
 
 from typing import NamedTuple, Protocol
 from jax.scipy.spatial.transform import Rotation
@@ -7,9 +8,9 @@ from dgppo.utils.typing import Pos2d, Pos3d, Pos
 from dgppo.utils.typing import (Array, ObsType, ObsWidth, ObsHeight, ObsTheta,
                                 Radius, ObsLength, ObsQuaternion, BoolScalar)
 
-RECTANGLE = jnp.zeros(1)
-CUBOID = jnp.ones(1)
-SPHERE = jnp.ones(1) * 2
+RECTANGLE = np.zeros(1, dtype=np.float32)
+CUBOID = np.ones(1, dtype=np.float32)
+SPHERE = np.full(1, 2.0, dtype=np.float32)
 
 
 class Obstacle(Protocol):
@@ -53,7 +54,7 @@ class Rectangle(NamedTuple):
         points = jnp.dot(rot, bbox) + trans
         points = points.T
 
-        return Rectangle(RECTANGLE, center, width, height, theta, points)
+        return Rectangle(jnp.asarray(RECTANGLE), center, width, height, theta, points)
 
     @property
     def n(self) -> int:
@@ -131,7 +132,7 @@ class Cuboid(NamedTuple):
 
         rotation = Rotation.from_quat(quaternion)
         points = rotation.apply(bbox) + center
-        return Cuboid(CUBOID, center, length, width, height, rotation, points)
+        return Cuboid(jnp.asarray(CUBOID), center, length, width, height, rotation, points)
 
     def n(self) -> int:
         return self.center.shape[0]
@@ -241,7 +242,7 @@ class Sphere(NamedTuple):
 
     @staticmethod
     def create(center: Pos3d, radius: Radius) -> "Sphere":
-        return Sphere(SPHERE, center, radius)
+        return Sphere(jnp.asarray(SPHERE), center, radius)
 
     def n(self) -> int:
         return self.center.shape[0]

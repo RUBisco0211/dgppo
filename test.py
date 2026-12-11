@@ -5,6 +5,8 @@ import json
 import os
 import pathlib
 
+os.environ.setdefault("XLA_PYTHON_CLIENT_PREALLOCATE", "false")
+
 import jax
 import jax.random as jr
 import numpy as np
@@ -22,7 +24,6 @@ def test(args):
     stamp_str = datetime.datetime.now().strftime("%m%d-%H%M")
 
     # set up environment variables and seed
-    os.environ["XLA_PYTHON_CLIENT_PREALLOCATE"] = "false"
     if args.cpu:
         os.environ["JAX_PLATFORM_NAME"] = "cpu"
     if args.debug:
