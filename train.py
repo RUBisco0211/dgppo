@@ -63,6 +63,8 @@ def train(args):
     )
 
     # create algorithm
+    updates_per_iter = max(1, (args.n_env_train * env.max_episode_steps) // args.batch_size)
+    lr_decay_end = args.lr_decay_end if args.lr_decay_end is not None else args.steps
     algo = make_algo(
         algo=args.algo,
         env=env,
@@ -80,6 +82,10 @@ def train(args):
         lr_actor=args.lr_actor,
         lr_Vl=args.lr_Vl,
         lr_Vh=args.lr_Vh,
+        lr_decay=args.lr_decay,
+        lr_decay_start=args.lr_decay_start * updates_per_iter,
+        lr_decay_end=lr_decay_end * updates_per_iter,
+        lr_min_ratio=args.lr_min_ratio,
         max_grad_norm=2.0,
         alpha=args.alpha,
         cbf_eps=args.cbf_eps,
@@ -230,6 +236,10 @@ def main():
     parser.add_argument("--lr-actor", type=float, default=3e-4)
     parser.add_argument("--lr-Vl", type=float, default=1e-3)
     parser.add_argument("--lr-Vh", type=float, default=1e-3)
+    parser.add_argument("--lr-decay", choices=["none", "cosine", "linear"], default="none")
+    parser.add_argument("--lr-decay-start", type=int, default=0)
+    parser.add_argument("--lr-decay-end", type=int, default=None)
+    parser.add_argument("--lr-min-ratio", type=float, default=0.1)
     parser.add_argument("--rnn-layers", type=int, default=1)
     parser.add_argument("--use-lstm", action="store_true", default=False)
     parser.add_argument("--coef-ent", type=float, default=1e-2)

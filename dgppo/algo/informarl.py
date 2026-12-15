@@ -12,7 +12,7 @@ from typing import Optional, Tuple
 from flax.training.train_state import TrainState
 from jax import lax
 
-from .utils import compute_dec_ocp_gae
+from .utils import compute_dec_ocp_gae, make_lr_schedule
 from .base import Algorithm
 from ..utils.typing import Action, Params, PRNGKey, Array
 from ..utils.graph import GraphsTuple
@@ -54,6 +54,10 @@ class InforMARL(Algorithm):
             use_lstm: bool = False,
             cost_schedule: bool = False,
             train_steps: int = 1e5,
+            lr_decay: str = 'none',
+            lr_decay_start: int = 0,
+            lr_decay_end: int = 100000,
+            lr_min_ratio: float = 0.1,
             **kwargs
     ):
         super(InforMARL, self).__init__(
@@ -83,6 +87,10 @@ class InforMARL(Algorithm):
         self.rnn_step = rnn_step
         self.use_lstm = use_lstm
         self.cost_schedule = cost_schedule
+        self.lr_decay = lr_decay
+        self.lr_decay_start = int(lr_decay_start)
+        self.lr_decay_end = int(lr_decay_end)
+        self.lr_min_ratio = float(lr_min_ratio)
 
         # set nominal graph for initialization of the neural networks
         nominal_graph = GraphsTuple(
@@ -128,7 +136,10 @@ class InforMARL(Algorithm):
         self.policy_params = self.policy.dist.init(
             policy_key, nominal_graph, self.init_rnn_state, self.n_agents
         )
-        policy_optim = optax.adam(learning_rate=lr_actor)
+        self.policy_lr_schedule = make_lr_schedule(
+            lr_actor, self.lr_decay, self.lr_decay_start, self.lr_decay_end, self.lr_min_ratio
+        )
+        policy_optim = optax.adam(learning_rate=self.policy_lr_schedule)
         self.policy_optim = optax.apply_if_finite(policy_optim, 1_000_000)
         self.policy_train_state = TrainState.create(
             apply_fn=self.policy.sample_action,
@@ -162,7 +173,10 @@ class InforMARL(Algorithm):
         # initialize the critic
         Vl_key, key = jr.split(key)
         Vl_params = self.Vl.net.init(Vl_key, nominal_graph, self.init_Vl_rnn_state, self.n_agents)
-        Vl_optim = optax.adam(learning_rate=lr_Vl)
+        self.Vl_lr_schedule = make_lr_schedule(
+            lr_Vl, self.lr_decay, self.lr_decay_start, self.lr_decay_end, self.lr_min_ratio
+        )
+        Vl_optim = optax.adam(learning_rate=self.Vl_lr_schedule)
         self.Vl_optim = optax.apply_if_finite(Vl_optim, 1_000_000)
         self.Vl_train_state = TrainState.create(
             apply_fn=self.Vl.get_value,
@@ -206,6 +220,10 @@ class InforMARL(Algorithm):
             'gamma': self.gamma,
             'lr_actor': self.lr_actor,
             'lr_Vl': self.lr_Vl,
+            'lr_decay': self.lr_decay,
+            'lr_decay_start': self.lr_decay_start,
+            'lr_decay_end': self.lr_decay_end,
+            'lr_min_ratio': self.lr_min_ratio,
             'batch_size': self.batch_size,
             'epoch_ppo': self.epoch_ppo,
             'clip_eps': self.clip_eps,

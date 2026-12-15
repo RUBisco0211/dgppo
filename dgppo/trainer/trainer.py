@@ -20,6 +20,32 @@ from ..algo.base import Algorithm
 from ..utils.utils import tree_index
 
 
+def _restore_opt_state(current_opt_state, saved_opt_state, step):
+    """Restore saved opt_state, adapting Adam's schedule leaf on constant<->scheduled resume."""
+    if jax.tree_util.tree_structure(current_opt_state) == jax.tree_util.tree_structure(saved_opt_state):
+        return saved_opt_state
+    if (
+        hasattr(current_opt_state, 'inner_state')
+        and hasattr(saved_opt_state, 'inner_state')
+        and isinstance(current_opt_state.inner_state, tuple)
+        and isinstance(saved_opt_state.inner_state, tuple)
+        and len(current_opt_state.inner_state) == 2
+        and len(saved_opt_state.inner_state) == 2
+        and jax.tree_util.tree_structure(current_opt_state.inner_state[0])
+        == jax.tree_util.tree_structure(saved_opt_state.inner_state[0])
+    ):
+        cur_sched = current_opt_state.inner_state[1]
+        saved_sched = saved_opt_state.inner_state[1]
+        cur_has_count = 'count' in getattr(cur_sched, '_fields', ())
+        saved_has_count = 'count' in getattr(saved_sched, '_fields', ())
+        if cur_has_count and not saved_has_count:
+            new_sched = cur_sched._replace(count=jnp.asarray(step, dtype=cur_sched.count.dtype))
+            return saved_opt_state._replace(inner_state=(saved_opt_state.inner_state[0], new_sched))
+        if not cur_has_count and saved_has_count:
+            return saved_opt_state._replace(inner_state=(saved_opt_state.inner_state[0], cur_sched))
+    raise ValueError('Incompatible optimizer state structure when resuming checkpoint')
+
+
 def _scalar_metrics(values):
     result = {}
     for name, value in values.items():
@@ -93,7 +119,8 @@ class Trainer:
             self.algo.key = jnp.asarray(resume_state['algo_key'])
             for name, state in resume_state['algo_train_states'].items():
                 current = getattr(self.algo, name)
-                setattr(self.algo, name, current.replace(step=state['step'], opt_state=state['opt_state']))
+                opt_state = _restore_opt_state(current.opt_state, state['opt_state'], state['step'])
+                setattr(self.algo, name, current.replace(step=state['step'], opt_state=opt_state))
             if 'ah_lagr' in resume_state:
                 self.algo.ah_lagr = resume_state['ah_lagr']
 
@@ -230,6 +257,14 @@ class Trainer:
                 metrics['time/collection_sec'] = time() - collect_start
 
                 train_start = time()
+                for lr_name, sched_attr, state_attr in (
+                    ('lr/actor', 'policy_lr_schedule', 'policy_train_state'),
+                    ('lr/Vl', 'Vl_lr_schedule', 'Vl_train_state'),
+                    ('lr/Vh', 'Vh_lr_schedule', 'Vh_train_state'),
+                ):
+                    sched = getattr(self.algo, sched_attr, None)
+                    if callable(sched) and hasattr(self.algo, state_attr):
+                        metrics[lr_name] = float(sched(getattr(self.algo, state_attr).step))
                 update_info = self.algo.update(rollouts, step)
                 metrics.update(update_info)
                 metrics['time/training_sec'] = time() - train_start

@@ -77,3 +77,41 @@ def compute_dec_ocp_gae(
     _, Qs_GAEs = jax.lax.scan(loop, init_carry, inps, reverse=True)
     Qhs_GAEs, Ql_GAEs = Qs_GAEs[:, :, :nh], Qs_GAEs[:, 0, nh]
     return assert_shape(Qhs_GAEs, (T, n_agent, nh)), assert_shape(Ql_GAEs, T)
+
+
+def make_lr_schedule(
+    base_lr: float,
+    lr_decay: str = 'none',
+    lr_decay_start: int = 0,
+    lr_decay_end: int = 100000,
+    lr_min_ratio: float = 0.1,
+):
+    """Return a float for constant LR or an Optax-compatible schedule callable."""
+    if lr_decay not in ('none', 'cosine', 'linear'):
+        raise ValueError(f'Unsupported lr_decay: {lr_decay}')
+    if not (0.0 <= lr_min_ratio <= 1.0):
+        raise ValueError(f'lr_min_ratio must be in [0, 1], got {lr_min_ratio}')
+    if lr_decay == 'none':
+        return float(base_lr)
+    if lr_decay_start < 0 or lr_decay_end <= lr_decay_start:
+        raise ValueError(
+            f'Invalid LR decay window: start={lr_decay_start}, end={lr_decay_end}'
+        )
+
+    base = jnp.asarray(base_lr, dtype=jnp.float32)
+    start = jnp.asarray(lr_decay_start, dtype=jnp.float32)
+    span = jnp.asarray(lr_decay_end - lr_decay_start, dtype=jnp.float32)
+    min_ratio = jnp.asarray(lr_min_ratio, dtype=jnp.float32)
+
+    if lr_decay == 'cosine':
+        def schedule(count):
+            progress = jnp.clip((jnp.asarray(count, dtype=jnp.float32) - start) / span, 0.0, 1.0)
+            factor = min_ratio + 0.5 * (1.0 - min_ratio) * (1.0 + jnp.cos(jnp.pi * progress))
+            return base * factor
+        return schedule
+
+    def schedule(count):
+        progress = jnp.clip((jnp.asarray(count, dtype=jnp.float32) - start) / span, 0.0, 1.0)
+        factor = 1.0 - (1.0 - min_ratio) * progress
+        return base * factor
+    return schedule

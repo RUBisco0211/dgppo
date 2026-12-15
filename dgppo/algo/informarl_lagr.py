@@ -18,7 +18,7 @@ from ..trainer.data import Rollout
 from ..trainer.utils import has_any_nan_or_inf, compute_norm_and_clip
 from ..env.base import MultiAgentEnv
 from ..algo.module.value import ValueNet
-from .utils import compute_dec_ocp_gae
+from .utils import compute_dec_ocp_gae, make_lr_schedule
 from .informarl import InforMARL
 
 
@@ -52,12 +52,17 @@ class InforMARLLagr(InforMARL):
             use_lstm: bool = False,
             lagr_init: float = 0.78,
             lr_lagr: float = 1e-7,
+            lr_decay: str = 'none',
+            lr_decay_start: int = 0,
+            lr_decay_end: int = 100000,
+            lr_min_ratio: float = 0.1,
             **kwargs
     ):
         super(InforMARLLagr, self).__init__(
             env, node_dim, edge_dim, state_dim, action_dim, n_agents, 0., actor_gnn_layers, Vl_gnn_layers,
             gamma, lr_actor, lr_Vl, batch_size, epoch_ppo, clip_eps, gae_lambda, coef_ent, max_grad_norm, seed,
-            use_rnn, rnn_layers, rnn_step, use_lstm
+            use_rnn, rnn_layers, rnn_step, use_lstm,
+            lr_decay=lr_decay, lr_decay_start=lr_decay_start, lr_decay_end=lr_decay_end, lr_min_ratio=lr_min_ratio
         )
 
         # set hyperparameters
@@ -94,7 +99,10 @@ class InforMARLLagr(InforMARL):
 
         Vh_key, self.key = jr.split(self.key)
         Vh_params = self.Vh.net.init(Vh_key, self.nominal_graph, self.init_Vh_rnn_state, self.n_agents)
-        Vh_optim = optax.adam(learning_rate=lr_Vh)
+        self.Vh_lr_schedule = make_lr_schedule(
+            lr_Vh, self.lr_decay, self.lr_decay_start, self.lr_decay_end, self.lr_min_ratio
+        )
+        Vh_optim = optax.adam(learning_rate=self.Vh_lr_schedule)
         self.Vh_optim = optax.apply_if_finite(Vh_optim, 1_000_000)
         self.Vh_train_state = TrainState.create(
             apply_fn=self.Vh.get_value,
