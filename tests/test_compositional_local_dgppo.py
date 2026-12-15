@@ -47,3 +47,35 @@ def test_fixed_sample_penalty_and_task_gate_never_worse_than_dgppo():
     np.testing.assert_array_equal(np.asarray(allowed.all(axis=-1)),
                                   np.asarray(compositional_ok))
     assert np.asarray(penalty >= 0).all()
+
+
+def test_comp_margin_frac_interpolates_between_dgppo_and_full_compose():
+    rng = np.random.default_rng(11)
+    values = jnp.asarray(-rng.uniform(0.05, 2.0, size=(8, 16, 4, 2)))
+    next_values = values + jnp.asarray(rng.normal(0, 0.4, size=values.shape))
+    dt, alpha, eps = 0.03, 10.0, 0.01
+
+    # theta = 0.0 matches original DGPPO (up to float32 rounding of (vp - (1-a*dt)v)/dt).
+    allowed0, pen0, _, res = local_compensation_terms(
+        values, next_values, dt, alpha, eps, comp_margin_frac=0.0)
+    np.testing.assert_array_equal(np.asarray(allowed0), np.asarray((res <= 0).all(axis=-1)))
+    np.testing.assert_allclose(np.asarray(pen0), np.asarray(jnp.maximum(res + eps, 0.0)), rtol=1e-5, atol=1e-5)
+
+    # theta = 0.5 sits strictly between theta=0.0 and theta=1.0 while preserving Prop 1 & Prop 3.
+    allowed_mid, pen_mid, _, _ = local_compensation_terms(
+        values, next_values, dt, alpha, eps, comp_margin_frac=0.5)
+    allowed1, pen1, _, _ = local_compensation_terms(
+        values, next_values, dt, alpha, eps, comp_margin_frac=1.0)
+    assert np.asarray(allowed_mid | ~allowed0).all()
+    assert np.asarray(allowed1 | ~allowed_mid).all()
+    assert np.asarray(pen_mid <= pen0 + 1e-5).all()
+    assert np.asarray(pen1 <= pen_mid + 1e-5).all()
+
+    # Specific check: v=-1.0, v+=-0.4 with huge supply (kappa=0.3 => (1-kappa)v=-0.7):
+    # DGPPO blocks (-0.4 > -0.7), theta=0.5 allows (-0.4 <= -0.35), theta=0.3 blocks (-0.4 > -0.49).
+    v = jnp.array([[[[-1.0], [-1.0]]]])
+    vp = jnp.array([[[[-0.4], [-1.5]]]])
+    a_03, _, _, _ = local_compensation_terms(v, vp, dt, alpha, 0.0, comp_margin_frac=0.3)
+    a_05, _, _, _ = local_compensation_terms(v, vp, dt, alpha, 0.0, comp_margin_frac=0.5)
+    assert not bool(a_03[0, 0, 0])
+    assert bool(a_05[0, 0, 0])

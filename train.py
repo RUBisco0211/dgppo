@@ -104,6 +104,7 @@ def train(args):
         cbf_schedule=not args.no_cbf_schedule,
         cost_schedule=args.cost_schedule,
         gate_warmup_steps=args.gate_warmup_steps,
+        comp_margin_frac=args.comp_margin_frac,
     )
 
     start_step = 0
@@ -223,6 +224,8 @@ def main():
                         help="CBF weight schedule horizon; defaults to --steps")
     parser.add_argument("--gate-warmup-steps", type=int, default=20000,
                         help="Task gate warmup for compositional_warmup_dgppo")
+    parser.add_argument("--comp-margin-frac", type=float, default=1.0,
+                        help="Fractional safety margin budget theta in [0, 1] for compositional_local_dgppo")
     parser.add_argument("--cbf-eps", type=float, default=1e-2)
     parser.add_argument("--alpha", type=float, default=10.0)
     parser.add_argument("--no-cbf-schedule", action="store_true", default=False)

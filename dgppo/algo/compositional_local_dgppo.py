@@ -5,7 +5,7 @@ import jax.numpy as jnp
 from .compose_dgppo import ComposeDGPPO
 
 
-def local_compensation_terms(values, next_values, dt, alpha, cbf_eps):
+def local_compensation_terms(values, next_values, dt, alpha, cbf_eps, comp_margin_frac=1.0):
     """Return per-agent feasibility and penalty for [batch, time, agent, cost]."""
     residual = (next_values - values) / dt + alpha * values
     positive = jnp.maximum(residual, 0.0)
@@ -16,9 +16,12 @@ def local_compensation_terms(values, next_values, dt, alpha, cbf_eps):
     compensated = (1.0 - ratio) * positive
 
     # A signed certificate needs this local next-state condition as well as
-    # the aggregate residual condition. Outside the certificate-safe set,
-    # recover with DGPPO's original residual instead of demanding one-step safety.
-    next_violation = jnp.maximum(next_values / dt, 0.0)
+    # the aggregate residual condition. With comp_margin_frac = theta in [0, 1],
+    # beta_i <= -theta * (1 - alpha * dt) * v_i, i.e. v_i^+ <= (1 - theta)(1 - alpha * dt) v_i.
+    # theta=1 recovers v_i^+ <= 0; theta=0 recovers original DGPPO.
+    # Outside the certificate-safe set, recover with DGPPO's original residual.
+    local_floor = (1.0 - comp_margin_frac) * (1.0 - alpha * dt) * values
+    next_violation = jnp.maximum((next_values - local_floor) / dt, 0.0)
     current_safe = (values <= 0).all(axis=(-2, -1), keepdims=True)
     raw_violation = jnp.where(
         current_safe, jnp.maximum(compensated, next_violation), positive)
@@ -37,13 +40,23 @@ def local_compensation_terms(values, next_values, dt, alpha, cbf_eps):
 class CompositionalLocalDGPPO(ComposeDGPPO):
     """Use global residual compensation with local actor credit assignment."""
 
+    def __init__(self, *args, comp_margin_frac: float = 1.0, **kwargs):
+        if not 0.0 <= float(comp_margin_frac) <= 1.0:
+            raise ValueError(f'comp_margin_frac must be in [0, 1], got {comp_margin_frac}')
+        self.comp_margin_frac = float(comp_margin_frac)
+        super().__init__(*args, **kwargs)
+
     @property
     def config(self):
-        return super().config | {'composition_advantage': 'local_compensated'}
+        return super().config | {
+            'composition_advantage': 'local_compensated',
+            'comp_margin_frac': self.comp_margin_frac,
+        }
 
     def safety_advantage(self, values, next_values, task_advantage, step):
         task_allowed, penalty, current_safe, residual = local_compensation_terms(
-            values, next_values, self._env.dt, self.alpha, self.cbf_eps)
+            values, next_values, self._env.dt, self.alpha, self.cbf_eps,
+            comp_margin_frac=self.comp_margin_frac)
         weight = self.cbf_schedule_fn(step) if self.cbf_schedule else self.cbf_weight
         advantage = jnp.where(task_allowed, task_advantage,
                               jnp.zeros_like(task_advantage))
