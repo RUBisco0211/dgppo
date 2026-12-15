@@ -1,6 +1,7 @@
 # 局部补偿式 Compositional DGCBF
 
 - [理论与当前实现](compositional-dgcbf.md)：有符号证书的组合条件、逐 agent 补偿安全优势及保证的边界。
+- [ST-DGCBF：瞬时安全裕度与有限步恢复](st-dgcbf.md) 独立记录联合理论、证明、实现设计与 CAMAR 初筛。
 - [实验简表](results.md)：3-agent 训练、三个训练 seed 汇总的任务完成率与碰撞率。
 - [正式实验结果](experiments.md)：当前方法与 DGPPO 的多 seed 对照、跨规模迁移及原权重续训。
 - [安全优化](safety-optimization/README.md)：仅保留当前 Vh 时序对齐与随机前缀／确定性后缀补覆盖方案。
