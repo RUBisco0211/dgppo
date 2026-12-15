@@ -1,0 +1,22 @@
+# Python 3.10, Linux, CUDA 12. Match the CAMAR V4 environment.
+jax[cuda12]==0.6.2
+jaxlib==0.6.2
+flax==0.10.7
+optax==0.2.8
+orbax-checkpoint==0.11.39
+tensorflow-probability==0.25.0
+jax-dataclasses==1.6.3
+jaxtyping==0.3.7
+jraph==0.0.6.dev0
+numpy==1.26.4
+scipy==1.15.3
+ml-dtypes==0.5.4
+einops==0.8.2
+matplotlib==3.10.9
+colour==0.1.5
+ipdb==0.13.13
+rich==15.0.0
+tqdm==4.68.3
+wandb==0.28.0
+PyYAML==6.0.3
+camar @ git+https://github.com/AIRI-Institute/CAMAR.git@f39f4c352f4036f6bb96a504ca6c0219b5f5ab58

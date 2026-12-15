@@ -105,6 +105,7 @@ def train(args):
         cost_schedule=args.cost_schedule,
         gate_warmup_steps=args.gate_warmup_steps,
         comp_margin_frac=args.comp_margin_frac,
+        **({'recovery_horizon': args.recovery_horizon} if args.recovery_horizon else {}),
     )
 
     start_step = 0
@@ -227,6 +228,8 @@ def main():
     parser.add_argument("--comp-margin-frac", type=float, default=1.0,
                         help="Fractional safety margin budget theta in [0, 1] for compositional_local_dgppo")
     parser.add_argument("--cbf-eps", type=float, default=1e-2)
+    parser.add_argument("--recovery-horizon", type=int, default=0,
+                        help="Future certificate steps for retrospective local compensation (0 disables)")
     parser.add_argument("--alpha", type=float, default=10.0)
     parser.add_argument("--no-cbf-schedule", action="store_true", default=False)
     parser.add_argument("--cost-schedule", action="store_true", default=False)
@@ -258,6 +261,8 @@ def main():
     parser.add_argument("--save-interval", type=int, default=50)
 
     args = parser.parse_args()
+    if args.recovery_horizon and args.algo != 'compositional_local_dgppo':
+        parser.error('--recovery-horizon requires compositional_local_dgppo')
     train(args)
 
 

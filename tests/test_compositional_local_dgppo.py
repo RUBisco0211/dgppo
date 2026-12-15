@@ -79,3 +79,63 @@ def test_comp_margin_frac_interpolates_between_dgppo_and_full_compose():
     a_05, _, _, _ = local_compensation_terms(v, vp, dt, alpha, 0.0, comp_margin_frac=0.5)
     assert not bool(a_03[0, 0, 0])
     assert bool(a_05[0, 0, 0])
+
+
+def test_recovery_separates_identical_borrowing_transitions():
+    # Both borrowers take -1 -> -0.4. Only an uninterrupted return to -0.7 counts.
+    roll = jnp.asarray([[[-1., -1.], [-.4, -1.5], [x, -1.5], [y, -1.5], [-1., -1.5]]
+                        for x, y in [(-.5, -.8), (.1, -.8), (-.5, -.6)]])[..., None]
+    gate, penalty, _, _ = local_compensation_terms(roll[:, :-1], roll[:, 1:], .03, 10., 0.,
+                                                   recovery_horizon=2)
+    np.testing.assert_array_equal(gate[:, 0, 0], [True, False, False])
+    np.testing.assert_allclose(penalty[:, 0, 0, 0], [0., 10., 1./.3], atol=2e-6)
+
+
+def test_recovery_preserves_bounds_and_truncation():
+    rng = np.random.default_rng(14)
+    v = jnp.asarray(-rng.uniform(.01, 1., size=(20, 18, 4, 2)))
+    v = v.at[0, 0, 1, 1].set(.2)
+    args = (v[:, :-1], v[:, 1:], .03, 10., .01)
+    old, p0, safe, r = local_compensation_terms(*args)
+    new, p1, _, _ = local_compensation_terms(*args, recovery_horizon=4)
+    assert (old | ~new).all() and (new | (r > 0).any(-1)).all()
+    assert (p0 <= p1).all() and (p1 <= jnp.maximum(r + .01, 0.)).all()
+    assert (old & ~new).any()
+    np.testing.assert_array_equal(p0[:, -5:], p1[:, -5:])
+    np.testing.assert_array_equal(p0[~safe], p1[~safe])
+
+
+def test_joint_intersection_and_penalty_on_common_samples():
+    rng = np.random.default_rng(15261)
+    v = -rng.uniform(.01, 1, (12, 40, 4, 2)).astype(np.float32)
+    v[0, 5, 0, 0] = .2
+    v[1, 8, 1, 0] = 0.
+    args = (jnp.array(v[:, :-1]), jnp.array(v[:, 1:]), .03, 10., .01)
+    theta, pt, *_ = local_compensation_terms(*args, .7, 0)
+    recovery, pr, *_ = local_compensation_terms(*args, 1., 8)
+    joint, pj, *_ = local_compensation_terms(*args, .7, 8)
+    np.testing.assert_array_equal(joint, theta & recovery)
+    np.testing.assert_allclose(pj, jnp.maximum(pt, pr), atol=1e-6)
+    assert (theta & ~recovery).any() and (recovery & ~theta).any()
+
+
+def test_recovery_prefix_reference_and_last_valid_step():
+    from dgppo.algo.compositional_local_dgppo import recovery_gap
+    rng = np.random.default_rng(5)
+    x = rng.uniform(-1, .1, (3, 18, 4, 2)).astype(np.float32)
+    x[0, 7:17, 1, 1] = [-1.] + [-.25] * 8 + [-.8]
+    got = recovery_gap(jnp.array(x[:, :-1]), jnp.array(x[:, 1:]), .03, 10., 8)
+    ref = np.zeros_like(got)
+    for i, t, j, k in np.ndindex(ref.shape):
+        if t + 9 >= ref.shape[1]:
+            continue
+        window = x[i, t+1:t+10, j, k]
+        prefix = []
+        for value in window:
+            if value > 0:
+                break
+            prefix.append(value)
+        if prefix:
+            ref[i, t, j, k] = max(0, min(prefix) - .7 * x[i, t, j, k]) / .03
+    np.testing.assert_allclose(got, ref, atol=4e-6)
+    assert got[0, 7, 1, 1] == 0 and np.all(got[:, 8:] == 0)
