@@ -428,7 +428,8 @@ class InforMARL(Algorithm):
         bcTa_action = jax.tree_util.tree_map(lambda x: x[:, rnn_chunk_ids], rollout.actions)
         bcTa_log_pis_old = jax.tree_util.tree_map(lambda x: x[:, rnn_chunk_ids], rollout.log_pis)
         bcTa_A = jax.tree_util.tree_map(lambda x: x[:, rnn_chunk_ids], bTa_A)
-        bc_rnn_state_inits = jnp.zeros_like(rollout.rnn_states[:, rnn_chunk_ids[:, 0]])  # use zeros rnn_state as init
+        # Replay each chunk from the pre-action state used to sample its first action.
+        bc_rnn_state_inits = rollout.rnn_states[:, rnn_chunk_ids[:, 0]]
 
         action_key = jr.fold_in(self.key, policy_train_state.step)
         action_keys = jr.split(action_key, rollout.actions.shape[0] * rollout.actions.shape[1]).reshape(
