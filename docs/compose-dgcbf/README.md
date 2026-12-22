@@ -1,12 +1,24 @@
-# 局部补偿式 Compositional DGCBF
+# Compose 与 Recovery
 
-- [理论与当前实现](compositional-dgcbf.md)：有符号证书的组合条件、逐 agent 补偿安全优势及保证的边界。
-- [ST-DGCBF：瞬时安全裕度与有限步恢复](st-dgcbf.md) 独立记录联合理论、证明、实现设计与 CAMAR 初筛。
-- [实验简表](results.md)：3-agent 训练、三个训练 seed 汇总的任务完成率与碰撞率。
-- [正式实验结果](experiments.md)：当前方法与 DGPPO 的多 seed 对照、跨规模迁移及原权重续训。
-- [安全优化](safety-optimization/README.md)：仅保留当前 Vh 时序对齐与随机前缀／确定性后缀补覆盖方案。
-- [论文框架与文献](paper-framework/README.md)：理论框架底稿、论文提纲与图表规划、核验引用清单（BibTeX）及写作 TODO。
-- [环境调研与适配](environment-transform/README.md)：环境来源、JAX/VMAS benchmark 选型、系列级适配及原生安全约束备选。
-- [失败与退出尝试简记](failed-attempts/README.md)：已否决方案、阴性消融及证据不足的尝试，只保留结论和原始数据入口。
+## 论文
 
-当前实现入口是 `compositional_local_dgppo`。MPESpread 3-agent 的三个训练 seed 均显示任务到达率优势，但安全结果不一致；MPETarget 的任务优势伴随更多碰撞；MPELine 的任务结果随训练 seed 变化。各环境的逐轨迹评估 JSON 保存在 `runs/<环境>/eval-*.json`，训练日志和 checkpoint 仅保存在本地。
+理论只维护以下两份文档。第一次阅读从正文开始。
+
+1. [论文正文框架](st-theory-framework.md) 用同一个双智能体例子解释空间补偿、有限步恢复和主要结论。
+2. [证明与待解决问题](st-theory-proofs.md) 给出推导、反例、训练公式和安全误差分析，区分已证结论与仍需验证的假设。
+
+## 实验
+
+| 要查的内容 | 文档 |
+|---|---|
+| CAMAR 三个种子的主结果、历史消融、跨设备复评和 MPE 汇总 | [实验结果](results.md) |
+| MPE 逐种子对照、规模迁移、续训、Recovery 配置与结果文件 | [MPE 实验记录](experiments.md) |
+| 退出的方案、阴性消融和未验证的备选 | [历史尝试](failed-attempts/README.md) |
+
+Compose 与 Recovery 都使用 [`compositional_local_dgppo`](../../dgppo/algo/compositional_local_dgppo.py)。复现时分别设置 `--recovery-horizon 0` 和 `--recovery-horizon 8`。早期的 `compose_dgppo` 使用联合门控，实验表中的 Compose 指逐智能体补偿版。
+
+## 资料
+
+- [参考文献与 BibTeX](references.md)
+- [环境支持范围与选型](environment-transform/README.md)
+- [MPE 任务来源与引用](environment-transform/mpe-environment-provenance.md)

@@ -1,6 +1,6 @@
 # ST-DGCBF 在新服务器从零训练
 
-**克隆 `codex/compose-dgcbf`，使用 `scratch`。无需迁移旧权重、日志或工作树。** 旧服务器的 CPU 续训已停止，未完成的记录不并入这次实验。目标是比较 [空间组合](docs/compose-dgcbf/compositional-dgcbf.md) 与 [时空组合](docs/compose-dgcbf/st-dgcbf.md) 在 CAMAR 上的任务和安全性能。联合方案的效果仍待验证。
+**克隆 `codex/compose-dgcbf`，使用 `scratch`。无需迁移旧权重、日志或工作树。** 旧服务器的 CPU 续训已停止，未完成的记录不并入这次实验。本文记录 CAMAR 历史消融的复现流程。各变体的配置与结果见[实验汇总](docs/compose-dgcbf/results.md)，当前方法见[空间补偿与有限步恢复](docs/compose-dgcbf/st-theory-framework.md)。
 
 ## 1. 配置环境
 
