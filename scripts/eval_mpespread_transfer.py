@@ -90,6 +90,11 @@ def main():
 
     summary = {
         'algorithm': config.algo,
+        'environment': config.env,
+        'training_seed': config.seed,
+        'recovery_horizon': getattr(config, 'recovery_horizon', 0),
+        'comp_margin_frac': getattr(config, 'comp_margin_frac', 1.0),
+        'match_test_scenes': args.match_test_scenes,
         'training_agents': config.num_agents,
         'evaluation_agents': args.num_agents,
         'checkpoint': checkpoint,
