@@ -34,6 +34,21 @@ COMPOSE = 'compositional_local_dgppo'
 ARMS = {'compose': (1., 0), 'recovery': (1., 8), 'joint': (.7, 8),
         'theta': (.7, 0), 'dgppo': (1., 0)}
 SEEDS = (0, 1, 2)
+DEFAULT_ENV = 'CamarRandomGrid'
+SCENARIOS = (DEFAULT_ENV, 'CamarCorridor', 'CamarCrossroads')
+
+
+def settings(root, mode):
+    # Both tmux workers and the watcher read the same immutable launch settings.
+    path = root/'manifest.json'
+    manifest = read(path) if path.exists() else {}
+    scenario = manifest.get('environment', DEFAULT_ENV)
+    main_only = manifest.get('main_only', False)
+    if scenario not in SCENARIOS or manifest.get('mode', mode) != mode:
+        raise ValueError(f'Invalid CAMAR launch settings for {root}')
+    if mode == 'continue' and (scenario != DEFAULT_ENV or main_only):
+        raise ValueError('continue requires the historical RandomGrid setup')
+    return scenario, main_only
 
 
 def sources(base, seed):
@@ -64,14 +79,19 @@ def plan(mode):
     return [(START, 101000, 1.2)]
 
 
-def arms(mode):
+def arms(mode, main_only=False):
+    if main_only:
+        return ('recovery',) if mode == 'smoke' else ('compose', 'recovery', 'dgppo')
     return ('joint',) if mode == 'smoke' else tuple(ARMS)
 
 
-def evaluation(path, model, algo, count):
+def evaluation(path, model, algo, count, scenario=DEFAULT_ENV):
     result = read(path)
     assert Path(result['checkpoint']).resolve() == model.resolve()
     summary = result['summary']
+    # Older RandomGrid evaluations do not include environment or n_agents.
+    assert summary.get('environment', DEFAULT_ENV) == scenario
+    assert summary.get('n_agents', 4) == 4
     assert result['algorithm'] == algo and summary['seed'] == EVAL_SEED and summary['episodes'] == count
     for key, name in [('completed','completion'), ('collided','collision')]:
         assert len(result[key]) == count and sum(result[key]) == summary[name]
@@ -80,13 +100,13 @@ def evaluation(path, model, algo, count):
     return summary
 
 
-def train_command(seed, arm, source, log, phase, mode):
+def train_command(seed, arm, source, log, phase, mode, scenario=DEFAULT_ENV):
     theta, horizon = ARMS[arm]
     start, end, weight = phase
     algo = 'dgppo' if arm == 'dgppo' else COMPOSE
     smoke = mode == 'smoke'
     interval = 1 if smoke else (250 if mode == 'continue' else 2500)
-    cmd = [sys.executable, 'train.py', '--env', 'CamarRandomGrid', '-n', '4', '--obs', '8',
+    cmd = [sys.executable, 'train.py', '--env', scenario, '-n', '4', '--obs', '8',
            '--algo', algo, '--seed', str(seed), '--Vh-gnn-layers', '2', '--cbf-weight', str(weight),
            '--no-cbf-schedule', '--no-video', '--comp-margin-frac', str(theta),
            '--recovery-horizon', str(horizon), '--steps', str(end-1),
@@ -128,9 +148,11 @@ def audit_metrics(log, arm, start, end):
 
 
 def run(job, base, seed, mode):
+    scenario, main_only = settings(job.parent, mode)
     job.mkdir(parents=True, exist_ok=False)
     status = job/'status.json'
     state = dict(status='running', pid=os.getpid(), seed=seed, mode=mode, stage='preflight',
+                 environment=scenario, main_only=main_only,
                  results={}, paths={}, initial_differences={}, signals={}, commands={})
     save(status, state)
     try:
@@ -141,7 +163,7 @@ def run(job, base, seed, mode):
         env = os.environ.copy()
         if env.get('ST_REQUIRE_GPU') == '1':
             env['JAX_PLATFORMS'] = 'cuda,cpu'
-        for arm in arms(mode):
+        for arm in arms(mode, main_only):
             algo = 'dgppo' if arm == 'dgppo' else COMPOSE
             source = state['sources'].get(algo)
             state['signals'][arm] = {}
@@ -149,7 +171,7 @@ def run(job, base, seed, mode):
                 start, end, _ = phase
                 label = f'{arm}_{start}'
                 log = job/label
-                cmd = train_command(seed, arm, source, log, phase, mode)
+                cmd = train_command(seed, arm, source, log, phase, mode, scenario)
                 state['commands'][label] = cmd
                 state['stage'] = 'train_' + label
                 save(status, state)
@@ -170,9 +192,9 @@ def run(job, base, seed, mode):
             save(status, state)
             out = job/(arm+'.json')
             subprocess.run([sys.executable, str(Path(__file__).with_name('eval_recovery.py')), str(final), str(out),
-                            '--algo', algo, '--seed', str(EVAL_SEED), '--count', str(count)],
+                            '--env', scenario, '--algo', algo, '--seed', str(EVAL_SEED), '--count', str(count)],
                            check=True, env=env, timeout=1800)
-            state['results'][arm] = evaluation(out, final, algo, count)
+            state['results'][arm] = evaluation(out, final, algo, count, scenario)
             save(status, state)
         state.update(stage='finished', status='completed')
         save(status, state)
@@ -216,17 +238,22 @@ def progress(job, state):
 def verify(job, state):
     results = {}
     mode = state['mode']
-    for arm in arms(mode):
+    scenario, main_only = settings(job.parent, mode)
+    assert state.get('environment', DEFAULT_ENV) == scenario
+    assert state.get('main_only', False) == main_only
+    for arm in arms(mode, main_only):
         model = Path(state['paths'][arm])
         assert int(model.name) == plan(mode)[-1][1]
         checkpoint(model)
-        result = evaluation(job/(arm+'.json'), model, 'dgppo' if arm == 'dgppo' else COMPOSE, 8 if mode == 'smoke' else 256)
+        algo = 'dgppo' if arm == 'dgppo' else COMPOSE
+        result = evaluation(job/(arm+'.json'), model, algo, 8 if mode == 'smoke' else 256, scenario)
         assert state['results'][arm] == result
         results[arm] = result
     return results
 
 
 def watch(root, thread, mode):
+    scenario, main_only = settings(root, mode)
     seeds = (0,) if mode == "smoke" else SEEDS
     waiting = {seed: time.monotonic() for seed in seeds}
     results, errors, diffs = {}, {}, {}
@@ -266,7 +293,8 @@ def watch(root, thread, mode):
                 errors[seed] = repr(e)
                 notify(root/f'failure-{seed}.sent', thread,
                        f'CAMAR ST-DGCBF seed {seed} 异常，其他队列独立继续。{job.resolve()} {e!r}')
-        save(status, dict(status='running', progress=current, results=results, errors=errors))
+        save(status, dict(status='running', environment=scenario, main_only=main_only,
+                          progress=current, results=results, errors=errors))
         print(current, 'verified', list(results), 'errors', errors, flush=True)
         if len(results) + len(errors) < len(seeds):
             time.sleep(40)
@@ -275,13 +303,14 @@ def watch(root, thread, mode):
         errors['scenes'] = 'Initial observations differ; do not assume paired episodes'
     summary = {arm: {k:sum(s[arm][k] for s in results.values())
                      for k in ('episodes', 'completion', 'collision', 'safe_completion')}
-               for arm in arms(mode)}
-    outcome = dict(mode=mode, status='failed' if errors else 'completed', results=results,
+               for arm in arms(mode, main_only)}
+    outcome = dict(mode=mode, environment=scenario, main_only=main_only,
+                   status='failed' if errors else 'completed', results=results,
                    errors=errors, first_metric_differences=diffs, totals=summary)
     save(status, outcome)
     print(outcome, flush=True)
-    notify(root/'notified', thread, f'CAMAR ST-DGCBF {mode} 结束，请核对配对结果、任务完成率、'
-           '碰撞率以及 θ 在恢复约束上的增量，注明局限。' + str(status.resolve()) + ' ' +
+    notify(root/'notified', thread, f'{scenario} ST-DGCBF {mode} 结束，请核对配对结果、任务完成率、'
+           '碰撞率和无碰撞完成率，注明局限。' + str(status.resolve()) + ' ' +
            json.dumps({k:v for k,v in outcome.items() if k!='results'}, ensure_ascii=False))
 
 

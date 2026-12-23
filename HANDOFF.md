@@ -1,5 +1,7 @@
 # ST-DGCBF 在新服务器从零训练
 
+当前新增场景请看 [Corridor 与 Crossroads 服务器交接](docs/compose-dgcbf/camar-handoff.md)。下文适用于历史 RandomGrid。
+
 **克隆 `codex/compose-dgcbf`，使用 `scratch`。无需迁移旧权重、日志或工作树。** 旧服务器的 CPU 续训已停止，未完成的记录不并入这次实验。本文记录 CAMAR 历史消融的复现流程。各变体的配置与结果见[实验汇总](docs/compose-dgcbf/results.md)，当前方法见[空间补偿与有限步恢复](docs/compose-dgcbf/st-theory-framework.md)。
 
 ## 1. 配置环境

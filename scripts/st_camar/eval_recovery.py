@@ -6,13 +6,20 @@ from pathlib import Path
 
 import jax
 import numpy as np
+import yaml
 
 from dgppo.algo import make_algo
 from dgppo.env import make_env
 
 
-def evaluate(checkpoint, output, seed=15261, count=256, algorithm='compositional_local_dgppo', n_agents=4):
-    env = make_env('CamarRandomGrid', num_agents=n_agents, num_obs=8, n_rays=32)
+def evaluate(checkpoint, output, seed=15261, count=256, algorithm='compositional_local_dgppo', n_agents=4,
+             scenario='CamarRandomGrid'):
+    config = checkpoint.parent.parent/'config.yaml'
+    if config.exists():
+        cfg = yaml.safe_load('\n'.join(config.read_text().splitlines()[1:]))
+        if cfg['env'] != scenario or cfg['algo'] != algorithm:
+            raise ValueError(f'Checkpoint configuration does not match {scenario} / {algorithm}: {config}')
+    env = make_env(scenario, num_agents=n_agents, num_obs=8, n_rays=32)
     algo = make_algo(algorithm, env=env, node_dim=env.node_dim,
                      edge_dim=env.edge_dim, state_dim=env.state_dim, action_dim=env.action_dim,
                      n_agents=n_agents, Vh_gnn_layers=2, actor_gnn_layers=2, Vl_gnn_layers=2,
@@ -36,7 +43,7 @@ def evaluate(checkpoint, output, seed=15261, count=256, algorithm='compositional
     travel = np.linalg.norm(next_positions - positions, axis=-1).sum(axis=1).mean(axis=1)
     scenes = hashlib.sha256(np.asarray(q.graph.states[:, 0]).tobytes()).hexdigest()
     effort = np.linalg.norm(np.asarray(q.actions), axis=-1).mean((1, 2))
-    summary = dict(seed=seed, episodes=count, n_agents=n_agents,
+    summary = dict(environment=scenario, seed=seed, episodes=count, n_agents=n_agents,
                    agent_completion_rate=float(goals[:, -1].mean()), completion=int(complete.sum()),
                    ever_complete=int(ever.sum()), collision=int(collision.sum()),
                    safe_completion=int((complete & ~collision).sum()),
@@ -55,9 +62,11 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('checkpoint', type=Path)
     parser.add_argument('output', type=Path)
+    parser.add_argument('--env', default='CamarRandomGrid',
+                        choices=['CamarRandomGrid', 'CamarCorridor', 'CamarCrossroads'])
     parser.add_argument('--n-agents', type=int, default=4)
     parser.add_argument('--count', type=int, default=256)
     parser.add_argument('--seed', type=int, default=15261)
     parser.add_argument('--algo', choices=['compositional_local_dgppo', 'dgppo'], required=True)
     args = parser.parse_args()
-    evaluate(args.checkpoint, args.output, args.seed, args.count, args.algo, args.n_agents)
+    evaluate(args.checkpoint, args.output, args.seed, args.count, args.algo, args.n_agents, args.env)

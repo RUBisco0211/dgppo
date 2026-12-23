@@ -28,12 +28,29 @@ print(jax.numpy.ones(1).block_until_ready())'
     exit 0
 fi
 
+scenario=CamarRandomGrid
+main_only=0
+while [[ ${1:-} == --* ]]; do
+    case $1 in
+        --env) scenario=${2:?Missing environment}; shift 2 ;;
+        --main-only) main_only=1; shift ;;
+        *) echo "Unknown option: $1"; exit 2 ;;
+    esac
+done
 if [[ $# -lt 3 || $# -gt 5 || ! $1 =~ ^(smoke|scratch|continue)$ || ! $2 =~ ^runs/st/[A-Za-z0-9_-]+$ ]]; then
-    echo 'Usage: bash scripts/st_camar/launch.sh smoke|scratch|continue runs/st/NAME GPU [GPU GPU]'
+    echo 'Usage: bash scripts/st_camar/launch.sh [--env NAME] [--main-only] smoke|scratch|continue runs/st/NAME GPU [GPU GPU]'
     exit 2
 fi
 mode=$1 root=$2
 shift 2
+case $scenario in
+    CamarRandomGrid|CamarCorridor|CamarCrossroads) ;;
+    *) echo "Unsupported CAMAR environment: $scenario"; exit 2 ;;
+esac
+if [[ $mode == continue && ($scenario != CamarRandomGrid || $main_only == 1) ]]; then
+    echo 'continue requires the historical RandomGrid setup'
+    exit 2
+fi
 session="st-${root##*/}"
 base=$(conda info --base)
 [[ $CONDA_DEFAULT_ENV == dgppo && $(command -v python) == "$CONDA_PREFIX/bin/python" ]] || { echo 'Activate dgppo first'; exit 1; }
@@ -48,12 +65,14 @@ for gpu in "$@"; do
     seen[$gpu]=1
     nvidia-smi -i "$gpu" --query-gpu=index,name,driver_version,memory.free --format=csv
 done
-python - "$root" "$mode" "$@" <<'PY'
+python - "$root" "$mode" "$scenario" "$main_only" "$@" <<'PY'
 import json, pathlib, subprocess, sys
 def output(*cmd):
     return subprocess.check_output(cmd, text=True).strip()
 root = pathlib.Path(sys.argv[1])
-data = dict(mode=sys.argv[2], devices=sys.argv[3:], python=sys.version,
+data = dict(mode=sys.argv[2], environment=sys.argv[3], main_only=bool(int(sys.argv[4])),
+            devices=sys.argv[5:], python=sys.version,
+            actor_source=output('git','hash-object','dgppo/algo/informarl.py'),
             commit=output('git','rev-parse','HEAD'), changes=output('git','status','--porcelain'),
             packages=output(sys.executable,'-m','pip','list','--format=freeze').splitlines(),
             gpu=output('nvidia-smi','--query-gpu=index,name,driver_version','--format=csv'))

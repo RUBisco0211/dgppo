@@ -11,6 +11,7 @@
 
 | 要查的内容 | 文档 |
 |---|---|
+| CAMAR Corridor 与 Crossroads 的跨服务器训练、验收和回传 | [服务器交接](camar-handoff.md) |
 | CAMAR 三个种子的主结果、历史消融、跨设备复评和 MPE 汇总 | [实验结果](results.md) |
 | MPE 逐种子对照、规模迁移、续训、Recovery 配置与结果文件 | [MPE 实验记录](experiments.md) |
 | 退出的方案、阴性消融和未验证的备选 | [历史尝试](failed-attempts/README.md) |
