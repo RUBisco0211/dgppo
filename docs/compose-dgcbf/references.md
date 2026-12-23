@@ -28,6 +28,7 @@
 |---|---|---|
 | `zhang2025gcbfplus` | Zhang, So, Garg, Fan, *IEEE T-RO* 2025 (`arXiv:2401.14554`) | **GCBF+**：图神经网络参数化多智能体 CBF，支持动态邻域与 LiDAR |
 | `zhang2025dgppo` | Zhang, So, Black, Fan, *ICLR* 2025 (`arXiv:2502.03640`) | **DGPPO**：无模型离散图 CBF + 确定性 rollout 学有符号 $V_h$ + 逐 agent 门控/惩罚 PPO |
+| `gadipudi2026distilling` | Gadipudi, Sojoudi, Tomlin, [arXiv:2611.19190](https://arxiv.org/abs/2611.19190) (2026) | 训练期安全滤波器蒸馏、残差二阶矩与部署碰撞概率 |
 | `zhang2024scalmappol` | Zhang et al., *NeurIPS* 2024 | **Scal-MAPPO-L**：可扩展约束策略优化安全 MARL |
 
 ## 约束策略优化与安全估计
@@ -156,6 +157,15 @@
   booktitle={International Conference on Learning Representations (ICLR)},
   year={2025},
   note={arXiv:2502.03640}
+}
+
+@misc{gadipudi2026distilling,
+  title={Distilling Safety Filters for Filter-free Multi-agent {RL}},
+  author={Gadipudi, Srikar Babu and Sojoudi, Somayeh and Tomlin, Claire J.},
+  year={2026},
+  eprint={2611.19190},
+  archivePrefix={arXiv},
+  url={https://arxiv.org/abs/2611.19190}
 }
 
 @inproceedings{zhang2024scalmappol,
