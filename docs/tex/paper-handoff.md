@@ -40,5 +40,5 @@
 ## 实现、引用与交付
 
 - 对照[恢复前缀与个体优势](../../dgppo/algo/compositional_local_dgppo.py)、[DGPPO 监督与更新](../../dgppo/algo/dgppo.py)、[轨迹采样](../../dgppo/trainer/utils.py)及 [PPO 回放](../../dgppo/algo/informarl.py)。随机采样与确定性采样保存的记忆时序不同。历史 RandomGrid V4 使用零记忆回放片段，当前分支使用记录的首动作前记忆。
-- 从[参考文献与 BibTeX](references.md)取 `zhang2025dgppo`（基线）和 `ohnemus2026dpcbf`（结构化补偿）。写概率附录时再引 `gadipudi2026distilling`（二阶矩估计方法）。逐项核对原文适用条件。实验数字只从[实验汇总](results.md)核对，先不写跨环境优势结论。
+- 从[参考文献与 BibTeX](references.md)取 `zhang2025dgppo`（基线）和 `ohnemus2026dpcbf`（结构化补偿）。写概率附录时再引 `gadipudi2026distilling`（二阶矩估计方法）。逐项核对原文适用条件。实验数字只从[实验汇总](../compose-dgcbf/results.md)核对，先不写跨环境优势结论。
 - 尚未指定语言和投稿模板。建议先写中文独立稿，放在 `docs/compose-dgcbf/paper/main.tex` 和同目录的 `references.bib`。仓库中尚无 LaTeX 初稿，本次检查时本机 PATH 未找到 XeLaTeX、LuaLaTeX 或 Tectonic。写作会话先检查可用编译环境，保留可编辑源文件和编译命令，条件允许时交付 PDF。最后核对公式编号、引用、字体、溢出及正文与伪代码的一致性。
