@@ -1,0 +1,119 @@
+\section{方法：组合补偿、有限步恢复与策略优化}
+\label{sec:method}
+
+针对上述协同保守性与边界滞留的矛盾，本文提出\textbf{组合补偿与有限步恢复离散图障碍近端策略优化}（Compositional-Compensation and Recovery DGPPO，\textbf{\Method{}}）：在同一约束类型内以智能体间的组合补偿放行临时让步（仅保留该项的消融记为 \textbf{\SpatialMethod{}}），同时要求作出让步的个体在有限步内于越界前自行恢复，并将二者嵌入 PPO 策略更新。
+
+\subsection{同类约束内的组合补偿条件}
+\label{subsec:compose}
+
+借鉴结构化控制障碍函数在子系统间分配衰减余量的思想~\cite{jokic2009decentralized,wabersich2023pcbf,ohnemus2026dpcbf}，并针对有符号学习证书可能越过零边界的特性，我们在每类安全约束内部同时施加团队总量与个体首步非负两项条件。
+
+\begin{definition}[组合补偿条件]
+\label{def:compose}
+设 $z_t \in \SafeSet$。称一步转移 $t \to t+1$ 在第 $j$ 类约束上满足\textbf{组合补偿条件}，若同时成立
+\begin{equation}
+  S_{j,t+1} \ge a S_{j,t}, \qquad
+  s_{i,j,t+1} \ge 0 \quad (\forall i \in \{1,\ldots,N\}).
+  \label{eq:compose}
+\end{equation}
+若式~\eqref{eq:compose} 对所有约束类型 $j \in \{1,\ldots,M\}$ 成立，则称该转移满足组合补偿条件。
+\end{definition}
+
+式~\eqref{eq:compose} 的第一项等价于 $\sum_{i=1}^N r_{i,j,t} \le 0$（与局部补偿变量消元的等价性见附录~\ref{app:comp-elim}），第二项确保补偿不会将任一个体推至证书安全集之外；不同物理含义的约束类型彼此隔离，不允许以某一类约束的富余（如远离障碍物）抵消另一类约束的缺口（如逼近队友）。
+
+\subsection{越界前的有限步恢复条件}
+\label{subsec:recovery}
+
+组合补偿不约束让步个体的后续演化。为此，进一步要求首步未达标（$r_{i,j,t} > 0$）的个体必须在随后的有限步内、且\textbf{在越过证书边界（$s<0$）之前}，至少一次重新达到起点目标 $a s_{i,j,t}$。
+
+\begin{definition}[有限步恢复条件与组合恢复条件]
+\label{def:recovery}
+固定同一回合、冻结安全网络、智能体 $i$ 与约束类型 $j$（省去 $i,j$），设 $H \in \mathbb{N}$ 为首步后允许额外等待的步数，且 $s_t \ge 0$、窗口 $[t, t+H+1]$ 全部落在同一回合真实采样步内（不含自举终点）。定义从首步 $t+1$ 起、在首次出现负裕度前连续保持安全的步数集合（简称\textbf{安全前缀步数集}）：
+\begin{equation}
+  \Kset_t^H := \Big\{ d \in \{1,\ldots,H+1\} : \min_{1 \le r \le d} s_{t+r} \ge 0 \Big\}.
+  \label{eq:prefix-steps}
+\end{equation}
+称起点 $t$ 满足\textbf{有限步恢复条件} $R_t^H$，若
+\begin{equation}
+  R_t^H :\quad r_t > 0 \implies \exists\, d \in \Kset_t^H,\ s_{t+d} \ge a s_t.
+  \label{eq:recovery}
+\end{equation}
+对联合安全起点 $z_t \in \SafeSet$ 与完整窗口 $[t,t+H+1]$，称起点 $t$ 满足\textbf{组合恢复条件}，当且仅当转移 $t \to t+1$ 在全部约束类型上满足式~\eqref{eq:compose}，且全部个体在全部约束类型上满足式~\eqref{eq:recovery}。
+\end{definition}
+
+每次让步的恢复目标固定为 $a s_{i,j,t}$。不同个体和约束类型可以在不同时间达标，但让步个体必须在首次越界前自行达标。队友可以在此期间继续提供补偿，越界后的回升不计入恢复。
+
+取 $H=0$ 时，只有首步可以达标，组合恢复条件退化为原局部条件~\eqref{eq:dgppo-cond}（命题~\ref{prop:feasible-chain}）。移除式~\eqref{eq:recovery} 则得到纯组合补偿 \SpatialMethod{}。
+
+\subsection{基于局部补偿与恢复缺口的策略优化}
+\label{subsec:policy-opt}
+
+每次计算策略优势前先冻结当前 $V_h$，在长度为 $T$ 的采样轨迹（含自举终点 $T$）上计算 $s_{i,j,t} = -v_{i,j,t}$ 与 $d_{i,j,t}$。
+
+\paragraph{同类约束内的局部供需补偿}
+固定时刻 $t$ 与约束类型 $j$，记 $\pos{x} := \max(x,0)$，汇总总缺口率 $P_{j,t}$、总富余率 $Q_{j,t}$ 及覆盖比例 $\rho_{j,t}$，将未覆盖部分按缺口占比分摊回各让步个体，得补偿后的局部残差率 $\widetilde{d}_{i,j,t}$：
+\begin{gather}
+  P_{j,t} := \sum_{i=1}^N \pos{d_{i,j,t}}, \quad
+  Q_{j,t} := \sum_{i=1}^N \pos{-d_{i,j,t}}, \label{eq:supply-demand} \\
+  \rho_{j,t} := \begin{cases} \min(1, Q_{j,t}/P_{j,t}), & P_{j,t} > 0, \\ 1, & P_{j,t} = 0, \end{cases} \notag \\
+  \widetilde{d}_{i,j,t} := (1 - \rho_{j,t})\pos{d_{i,j,t}}. \label{eq:spatial-deficit}
+\end{gather}
+富余充足时所有 $\widetilde{d}_{i,j,t}=0$；不足时满足 $\sum_{i=1}^N \widetilde{d}_{i,j,t} = \pos{P_{j,t} - Q_{j,t}}$。
+
+\paragraph{恢复缺口与安全集外回退}
+对安全时刻 $u$（$s_{i,j,u} \ge 0$ 且 $u+H<T$），定义从 $u$ 到 $u+H$ 在首次越界前的连续安全段（安全前缀）内所能达到的最高裕度，即\textbf{安全前缀最大裕度}：
+\begin{equation}
+  B_{i,j,u}^H := \max \Big\{ s_{i,j,u+k} : 0 \le k \le H,\ \min_{0 \le r \le k} s_{i,j,u+r} \ge 0 \Big\}.
+  \label{eq:prefix-max}
+\end{equation}
+令 $W_t := \Ind\{\text{启用恢复} \wedge t+H+1 < T\}$（要求 $t \le T-H-2$，排除自举终点 $v_T$，轨迹尾部仅查首步），定义恢复违反率 $\bar{e}_{i,j,t}^R$ 与综合原始违反率 $c_{i,j,t}$：
+\begin{align}
+  \bar{e}_{i,j,t}^R &:=
+  \begin{cases}
+    \pos{a s_{i,j,t} - B_{i,j,t+1}^H}/\dt, & W_t=1,\ s_{i,j,t+1} \ge 0, \\
+    0, & \text{其他情况},
+  \end{cases} \label{eq:recovery-rate} \\
+  c_{i,j,t} &:=
+  \begin{cases}
+    \max\big\{\widetilde{d}_{i,j,t},\, \pos{-s_{i,j,t+1}}/\dt, & \\
+    \qquad\quad \min(\pos{d_{i,j,t}}, \bar{e}_{i,j,t}^R)\big\}, & z_t \in \SafeSet, \\
+    \pos{d_{i,j,t}}, & z_t \notin \SafeSet.
+  \end{cases} \label{eq:raw-violation}
+\end{align}
+当 $z_t \notin \SafeSet$ 时全队统一回退至原局部残差 $\pos{d_{i,j,t}}$；有效恢复分支上因 $B_{i,j,t+1}^H \ge s_{i,j,t+1}$ 恒有 $\bar{e}_{i,j,t}^R \le \pos{d_{i,j,t}}$，显式截顶用于保证数值稳健及固定样本排序（附录~\ref{app:sample-ordering}）。置 $W_t \equiv 0$ 即得 \SpatialMethod{} 的 $c_{i,j,t}^C$。
+
+\paragraph{个体门控、带上限惩罚与分散执行}
+沿用任务代价最小化约定，记 $A_{\ell,i,t}$ 为标准化任务代价优势，$\epsilon \ge 0$ 为惩罚裕量，$w \ge 0$ 为安全惩罚权重，定义
+\begin{align}
+  g_{i,t} &:= \Ind\Big\{ \max_{j} c_{i,j,t} = 0 \Big\}, \label{eq:gate} \\
+  p_{i,j,t} &:= \min\big\{ \pos{c_{i,j,t} + \epsilon},\; \pos{d_{i,j,t} + \epsilon} \big\}, \label{eq:penalty} \\
+  A_{i,t}^{\mix} &:= -\Big( g_{i,t} A_{\ell,i,t} + w \max_{j} p_{i,j,t} \Big). \label{eq:mixed-adv}
+\end{align}
+式~\eqref{eq:penalty} 以原局部惩罚截顶（在 $z_t \notin \SafeSet$ 时自动退化为 $\pos{d_{i,j,t}+\epsilon}$）；关闭门控仅移除任务优势 $A_{\ell,i,t}$，$\epsilon$ 不改变门控阈值。安全网络 $V_h$（在确定性轨迹上经 Dec-EFOCP GAE 目标 $Q^h$ 最小化半均方误差更新）与 $V_\ell$ 及 PPO 裁剪更新流程沿用 DGPPO~\cite{zhang2025dgppo}，核心混合优势计算汇总于算法~\ref{alg:dgppo-recovery}。\textbf{分散执行阶段}各智能体仅凭局部图观测与 RNN 记忆输出动作，无需未来轨迹或在线求解补偿量。
+
+\begin{algorithm}[t]
+\caption{\Method{} 混合安全优势计算（单轮冻结 $V_h$）}
+\label{alg:dgppo-recovery}
+\begin{algorithmic}[1]
+\Require 冻结 $V_h$ 查询的 $\{v_{i,j,t}\}_{t=0}^T$、任务优势 $\{A_{\ell,i,t}\}_{t=0}^{T-1}$；参数 $H,\alpha,\dt,\epsilon,w$（$a=1-\alpha\dt$）
+\Ensure 混合策略优势 $\{A_{i,t}^{\mix}\}_{t=0}^{T-1}$ 与门控 $\{g_{i,t}\}_{t=0}^{T-1}$
+\State 令 $s_{i,j,t} \gets -v_{i,j,t}$，按式~\eqref{eq:local-residual} 计算 $d_{i,j,t}$
+\For{$t = 0, \ldots, T-1$}
+  \State $I_{\mathrm{safe},t} \gets \Ind\{\forall i,j,\ s_{i,j,t} \ge 0\}$ \Comment{$z_t \in \SafeSet$}
+  \For{约束类型 $j = 1, \ldots, M$}
+    \State 按式~\eqref{eq:supply-demand}--\eqref{eq:spatial-deficit} 计算 $P_{j,t}, Q_{j,t}, \rho_{j,t}, \widetilde{d}_{i,j,t}$
+    \If{$I_{\mathrm{safe},t} = 1$}
+      \State $c_{i,j,t} \gets \max(\widetilde{d}_{i,j,t},\, \pos{-s_{i,j,t+1}}/\dt)$ \quad ($\forall i$)
+      \If{启用恢复 \textbf{and} $t+H+1<T$}
+        \State 对 $s_{i,j,t+1}\ge 0$ 由式~\eqref{eq:prefix-max}--\eqref{eq:recovery-rate} 算 $\bar{e}_{i,j,t}^R$
+        \State $c_{i,j,t} \gets \max\big(c_{i,j,t},\, \min(\pos{d_{i,j,t}}, \bar{e}_{i,j,t}^R)\big)$
+      \EndIf
+    \Else
+      \State $c_{i,j,t} \gets \pos{d_{i,j,t}}$ \quad ($\forall i$) \Comment{集外局部回退}
+    \EndIf
+    \State $p_{i,j,t} \gets \min(\pos{c_{i,j,t}+\epsilon},\, \pos{d_{i,j,t}+\epsilon})$ \quad ($\forall i$)
+  \EndFor
+  \State 对各 $i$ 按式~\eqref{eq:gate}、\eqref{eq:mixed-adv} 计算 $g_{i,t}, A_{i,t}^{\mix}$
+\EndFor
+\end{algorithmic}
+\end{algorithm}

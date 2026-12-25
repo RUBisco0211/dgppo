@@ -1,0 +1,176 @@
+\section{正文命题与推论的证明}
+\label{app:main-proofs}
+
+\begin{proof}[命题~\ref{prop:compose-invariance} 的证明]
+对 $k \in \{0,\ldots,n\}$ 施归纳。$k=0$ 由前提直接成立。若结论对 $k<n$ 成立，则 $z_{t+k} \in \SafeSet$；由式~\eqref{eq:compose} 得 $\forall i,j,\ s_{i,j,t+k+1}\ge 0$（即 $z_{t+k+1} \in \SafeSet$），且对每类约束 $j$ 有 $S_{j,t+k+1} \ge a S_{j,t+k} \ge a^{k+1} S_{j,t}$。归纳完成。
+\end{proof}
+
+\section{恢复窗口与误差下的补充分析}
+\label{app:windows}
+以下在无法保证逐步物理安全时，考察连续低裕度及连续实际违规的时长。
+
+\subsection{有限步恢复的窗口等价性与缺口恒等式}
+
+以下固定单个智能体与单一约束类型（省去下标 $i,j$）。虽然恢复条件~\eqref{eq:recovery} 对每个起点均前瞻 $H+1$ 步，但借助安全前缀最大裕度 $B_u^H$（式~\eqref{eq:prefix-max}），跨多步检查可精确等价为相邻两窗口的一步衰减条件。
+
+\begin{theorem}[恢复缺口恒等式与相邻窗口等价性]
+\label{thm:window-equiv}
+在假设~\ref{assump:standing} 下，设 $s_t, s_{t+1} \ge 0$ 且窗口 $[t,t+H+1]$ 完整，则：
+\begin{enumerate}
+  \item \textbf{恢复缺口恒等式：}
+  \begin{equation}
+    \pos{a s_t - B_{t+1}^H} = \pos{a B_t^H - B_{t+1}^H}.
+    \label{eq:gap-identity}
+  \end{equation}
+  \item \textbf{相邻窗口等价性：}起点 $t$ 满足有限步恢复条件 $R_t^H$（式~\eqref{eq:recovery}），当且仅当
+  \begin{equation}
+    R_t^H \iff B_{t+1}^H \ge a B_t^H.
+    \label{eq:window-equiv}
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+记 $X := B_t^H, Y := B_{t+1}^H$。由 $s_t, s_{t+1} \ge 0$ 得 $X \ge s_t \ge 0$ 与 $Y \ge s_{t+1} \ge 0$。对 $B_t^H$ 中任意合法步数 $k \ge 1$，$\min_{0 \le r \le k} s_{t+r} \ge 0$ 蕴含 $\min_{0 \le r' \le k-1} s_{t+1+r'} \ge 0$，故 $k-1$ 对 $B_{t+1}^H$ 合法，得 $s_{t+k} \le Y$；合并 $k=0$ 即得 $s_t \le X \le \max(s_t,Y)$（后段越界时亦成立）。由 $a \in (0,1)$ 与 $Y \ge 0$ 知 $(a-1)Y \le 0$，代入单调函数 $x \mapsto \pos{ax-Y}$ 得
+\begin{align*}
+  \pos{a s_t - Y} &\le \pos{a X - Y} \\
+  &\le \max\!\big\{\pos{a s_t - Y},\, \pos{(a-1)Y}\big\} \\
+  &= \pos{a s_t - Y},
+\end{align*}
+即证式~\eqref{eq:gap-identity}。又因 $B_{t+1}^H = \max_{d \in \Kset_t^H} s_{t+d} \ge s_{t+1}$，无论 $r_t \le 0$ 或 $r_t > 0$ 恒有 $R_t^H \iff \pos{a s_t - B_{t+1}^H} = 0$；对式~\eqref{eq:gap-identity} 两端取零集即得式~\eqref{eq:window-equiv}。
+\end{proof}
+
+直观上，窗口从 $[t,t+H]$ 移至 $[t+1,t+H+1]$ 时，旧窗口中除滑出的 $s_t$ 外其余连续安全步均保留于新窗口，故仅当 $s_t$ 为旧峰值时才需新窗口重新达标。式~\eqref{eq:gap-identity} 两端同除以 $\dt$ 直接表明，训练恢复违反率恰为相邻窗口的衰减违反率：
+\begin{equation}
+  e_t^R := \frac{\pos{a s_t - B_{t+1}^H}}{\dt} = \frac{\pos{a B_t^H - B_{t+1}^H}}{\dt}.
+  \label{eq:gap-rate}
+\end{equation}
+
+\subsection{连续低裕度与实际连续违规时长上界}
+\label{subsec:duration}
+
+对相邻窗口一步衰减条件~\eqref{eq:window-equiv} 连续迭代，即可限制个体连续处于低裕度状态的时长。
+
+\begin{corollary}[连续低裕度时长的 $H$ 步上限]
+\label{cor:low-margin}
+在假设~\ref{assump:standing} 下，若起点 $t,\ldots,t+n-1$（$n \ge 1$）均满足组合恢复条件（定义~\ref{def:recovery}），则对各 $k \in \{1,\ldots,n\}$ 有 $B_{t+k}^H \ge a^k s_t \ge a^n s_t$，因而在 $[t+1, t+n+H]$ 内该个体在该约束类型上连续满足 $s_u < a^n s_t$ 的步数\textbf{至多为 $H$}。
+\end{corollary}
+
+当存在非零恢复违反率 $e_u^R$ 时，迭代式~\eqref{eq:gap-rate} 仍可得带残差扣减的窗口下界 $B_{t+n}^H \ge L_{t,n} := a^n B_t^H - \dt \sum_{r=0}^{n-1} a^{n-1-r} e_{t+r}^R$（引理~\ref{lem:window-rec}）。进一步，为联结学习证书与环境实际反馈，定义证书低估误差 $\delta_u := \pos{h_u - v_u}$；由 $h_u \le \delta_u - s_u$，上述窗口下界可转化为实际连续违规时长的条件上界：
+
+\begin{proposition}[低估误差受控下的实际连续违规时长上界]
+\label{prop:actual-violation}
+在假设~\ref{assump:standing} 下，给定 $K \ge 1$，设 $s_t,\ldots,s_{t+K} \ge 0$ 且 $t+K+H < T$。设 $[t+1, t+K+H]$ 上满足 $\delta_u \le \bar{\delta}$，且正反馈满足 $h_u > 0 \implies h_u \ge m$（无正下限时 $m=0$）。若
+\begin{equation}
+  \begin{cases}
+    \min_{1 \le n \le K} L_{t,n} \ge \bar{\delta}, & m = 0, \\
+    \min_{1 \le n \le K} L_{t,n} > \bar{\delta} - m, & m > 0,
+  \end{cases}
+  \label{eq:violation-cond}
+\end{equation}
+则在 $[t+1, t+K+H]$ 内，\textbf{同一个体、同一约束类型}连续发生实际违规（$h_u > 0$）的步数\textbf{至多为 $H$}（无恢复缺口时左侧可简化为 $a^K s_t$）。
+\end{proposition}
+
+\begin{lemma}[带恢复缺口的窗口递推下界]
+\label{lem:window-rec}
+在假设~\ref{assump:standing} 下，若 $s_t,\ldots,s_{t+n} \ge 0$ 且 $t+n+H < T$，则
+\begin{equation}
+  B_{t+n}^H \ge L_{t,n} := a^n B_t^H - \dt \sum_{r=0}^{n-1} a^{n-1-r} e_{t+r}^R.
+  \label{eq:window-rec}
+\end{equation}
+特别地，当 $e_{t+r}^R = 0$（$r=0,\ldots,n-1$）时，$L_{t,n} = a^n B_t^H \ge a^n s_t$。
+\end{lemma}
+
+\begin{proof}
+对每个 $u \in \{t,\ldots,t+n-1\}$，由定理~\ref{thm:window-equiv} 与式~\eqref{eq:gap-rate} 得 $B_{u+1}^H \ge a B_u^H - \dt\, e_u^R$，逐次代入（$a>0$）即得式~\eqref{eq:window-rec}；无缺口时结合 $B_t^H \ge s_t$ 得后半结论。
+\end{proof}
+
+\begin{proof}[推论~\ref{cor:low-margin} 的证明]
+前提保证 $s_t,\ldots,s_{t+n} \ge 0$ 且 $e_{t+r}^R=0$。由引理~\ref{lem:window-rec} 与 $a \in (0,1)$ 得 $B_{t+k}^H \ge a^k s_t \ge a^n s_t$（$k=1,\ldots,n$）。区间 $[t+1,t+n+H]$ 中任意连续 $H+1$ 步必为某个 $[t+k,t+k+H]$，故至少一步满足 $s_u \ge a^n s_t$，连续低裕度至多 $H$ 步。
+\end{proof}
+
+\begin{proof}[命题~\ref{prop:actual-violation} 的证明]
+对各 $n \in \{1,\ldots,K\}$，因 $s_{t+n}\ge 0$ 存在 $u^* \in [t+n,t+n+H]$ 使 $s_{u^*} = B_{t+n}^H$。由引理~\ref{lem:window-rec} 与 $h_u \le \delta_u - s_u$ 得 $h_{u^*} \le \bar{\delta} - L_{t,n}$。按式~\eqref{eq:violation-cond} 两种情形（$m>0$ 时由 $h_{u^*} < m$ 的逆否命题）均得 $h_{u^*} \le 0$，故每个 $H+1$ 步窗口至少一步无违规，连续违规至多 $H$ 步。
+\end{proof}
+
+\section{结构性质、固定样本排序与反例}
+\label{app:structural}
+
+\subsection{补偿量消元与可行集包含关系}
+\label{app:comp-elim}
+
+\begin{proposition}[补偿量消元等价性]
+\label{prop:comp-elim}
+对单步转移 $t \to t+1$ 与约束类型 $j$（省去 $j$），式~\eqref{eq:compose} 成立当且仅当存在局部补偿量 $\{\beta_i\}_{i=1}^N \subset \R$ 使 $r_i \le \beta_i$、$\sum_{i=1}^N \beta_i \le 0$ 且 $\beta_i \le a s_{i,t}$（$\forall i$）。
+\end{proposition}
+
+\begin{proof}
+必要性取 $\beta_i = r_i$；充分性对 $r_i \le \beta_i$ 求和得 $S_{t+1} \ge a S_t$，由 $a s_{i,t} - s_{i,t+1} = r_i \le \beta_i \le a s_{i,t}$ 得 $s_{i,t+1} \ge 0$。
+\end{proof}
+
+固定 $z_t \in \SafeSet$、冻结证书与共同后缀，记 $\Fset_D, \Fset_C, \Fset_R(H)$ 分别为 DGPPO、\SpatialMethod{} 与 \Method{}（参数 $H$）在起点 $t$ 通过的样本集。
+
+\begin{proposition}[可行集包含链]
+\label{prop:feasible-chain}
+对任意整数 $0 \le H_1 \le H_2$，有 $\Fset_D = \Fset_R(0) \subseteq \Fset_R(H_1) \subseteq \Fset_R(H_2) \subseteq \Fset_C$（$N=1$ 时退化为等式；$N \ge 2, H \ge 1$ 时例~\ref{ex:two-agent} 说明两端包含在抽象序列空间中可严格成立）。
+\end{proposition}
+
+\begin{proof}
+$H=0$ 时 $\Kset_t^0 \subseteq \{1\}$，故 $r_{i,j,t}>0$ 无见证，退化为 $\Fset_D$；$H_1 \le H_2$ 时 $\Kset_t^{H_1} \subseteq \Kset_t^{H_2}$；去恢复条件即得 $\Fset_C$。
+\end{proof}
+
+\subsection{固定样本上的门控与惩罚单调排序}
+\label{app:sample-ordering}
+
+在同一批样本、冻结证书与 $\epsilon \ge 0$ 下，记上标 $D, C, R$ 分别对应 DGPPO、\SpatialMethod{} 与 \Method{}。
+
+\begin{proposition}[固定样本单调排序]
+\label{prop:sample-ordering}
+对各 $i,j,t$，有 $\sum_{i=1}^N \widetilde{d}_{i,j,t} = \pos{P_{j,t}-Q_{j,t}}$ 及
+\begin{equation}
+\begin{aligned}
+  &0 \le c_{i,j,t}^C \le c_{i,j,t}^R \le \pos{d_{i,j,t}}, \\
+  &g_{i,t}^D \le g_{i,t}^R \le g_{i,t}^C, \qquad
+  p_{i,j,t}^C \le p_{i,j,t}^R \le p_{i,j,t}^D.
+\end{aligned}
+\label{eq:sample-ordering}
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+由式~\eqref{eq:supply-demand}--\eqref{eq:spatial-deficit} 得守恒式。$z_t \notin \SafeSet$ 时三类违反率均为 $\pos{d}$；$z_t \in \SafeSet$ 时由 $a s_t \ge 0$ 得 $\pos{-s_{t+1}}/\dt \le \pos{d}$，结合 $0 \le \widetilde{d} \le \pos{d}$ 与式~\eqref{eq:raw-violation} 得第一组排序；取零集并利用惩罚对 $c$ 的单调性得后两组。
+\end{proof}
+
+\subsection{与原 DGCBF 条件差异及历史窗口等价}
+\label{app:dgcbf-counterexample}
+
+取任意 $c>0$ 和 $H\ge1$，令两名智能体的裕度在 $(c,0)$ 与 $(0,c)$ 之间交替。团队总裕度恒为 $c$，每个让步个体在两步后恢复至 $c$，故每步均满足组合恢复条件。但从 $v=-c$ 转移至 $v^+=0$ 时，DGPPO~\cite[定义~2]{zhang2025dgppo} 要求的 $\bar{\alpha}(-c)>-c$ 意味着 $v^+-v+\bar{\alpha}(v)>0$，与其局部下降条件矛盾。
+
+令 $k := t+H$ 并对 $s_{k-H}\ge 0$ 定义历史安全前缀最大值 $\widetilde{M}_k^H := \max\{s_u : k-H \le u \le k,\ \min_{k-H \le r \le u} s_r \ge 0\} = B_{k-H}^H$，则定理~\ref{thm:window-equiv} 给出延迟 $H$ 步的历史等价条件 $R_t^H \iff \widetilde{M}_{k+1}^H \ge a \widetilde{M}_k^H$。
+
+\section{二阶矩条件下的概率风险上界}
+\label{app:prob}
+
+借鉴~\cite{gadipudi2026distilling} 的二阶矩估计思路（此处对学习证书低估误差 $\delta$ 与轨迹残差分别设覆盖界），固定策略、冻结证书、个体与约束类型，记 $\Ltwo{X} := (\E[X^2])^{1/2}$，$q_n := (1-a^n)/\alpha$。在完整观测至 $t+n+H$ 的分布上令 $G := \{s_t \ge b_0\}$，$\Aev_{t,n} := \{s_{t+r} \ge 0,\ 0 \le r \le n\}$，$E_{t,n} := \{h_{t+n+k}>0,\ 0 \le k \le H\}$，并记 $R_u := \bar{e}_u^R$（按式~\eqref{eq:recovery-rate} 启用恢复）。设 $\Ltwo{\delta_u} \le \sigma_\delta$（$t+n \le u \le t+n+H$）且 $\Ltwo{R_u} \le \sigma_R$（$t \le u \le t+n-1$）。
+
+\begin{proposition}[固定窗口连续违规联合概率界]
+\label{prop:prob-window}
+若 $a^n b_0 + m > 0$，则
+\begin{equation}
+  \Prob(E_{t,n} \cap \Aev_{t,n} \cap G)
+  \le U_{t,n} := \Big( \frac{\sqrt{H+1}\,\sigma_\delta + q_n \sigma_R}{a^n b_0 + m} \Big)^2.
+  \label{eq:prob-window}
+\end{equation}
+若 $b_0 > 0$ 且 $\Ltwo{\pos{\delta_u - m}} \le \sigma_{\delta,m}$，同一联合概率亦不超过 $U_{\excess} := \big((\sqrt{H+1}\,\sigma_{\delta,m} + q_n \sigma_R)/(a^n b_0)\big)^2$。
+\end{proposition}
+
+\begin{proof}
+令 $S_{t,n}^R := \dt \sum_{r=0}^{n-1} a^{n-1-r} R_{t+r}$，$\Delta_{t+n}^H := \max_{0 \le k \le H} \delta_{t+n+k}$。在 $E_{t,n} \cap \Aev_{t,n} \cap G$ 上，由引理~\ref{lem:window-rec} 及达到 $B_{t+n}^H$ 的时刻 $u^*$ 得 $\Delta_{t+n}^H + S_{t,n}^R \ge a^n b_0 + m$。结合 $\Ltwo{\Delta_{t+n}^H}^2 \le (H+1)\sigma_\delta^2$、Minkowski 不等式 $\Ltwo{S_{t,n}^R} \le q_n \sigma_R$ 与 Markov 不等式即证式~\eqref{eq:prob-window}；以 $\pos{\delta_u - m}$ 替换同理得 $U_{\excess}$。
+\end{proof}
+
+总体概率满足 $\Prob(E_{t,n}) \le \Prob(G^c) + \Prob(G \cap \Aev_{t,n}^c) + \min\{1, U_{t,n}, U_{\excess}\}$。另外，由式~\eqref{eq:raw-violation} 统一有 $\pos{v_{u+1}} \le a\pos{v_u} + \dt\,c_u$，递推得 $\pos{h_{t+n}} \le \delta_{t+n} + a^n\pos{v_t} + \dt\sum_{r=0}^{n-1}a^{n-1-r}c_{t+r}$；当 $m>0$ 且 $\Ltwo{c_u}\le \sigma_c$ 时同理得单步界
+\begin{equation}
+  \Prob(h_{t+n} > 0) \le \left( \frac{\sigma_\delta + a^n \Ltwo{\pos{v_t}} + q_n \sigma_c}{m} \right)^2.
+  \label{eq:single-step}
+\end{equation}
+对平移量 $\rho_{\cert} \in (0, b_0]$ 定义 $w_u := v_u + \rho_{\cert}$ 并重算违反率 $c_u^{(w)}$（$\Ltwo{c_u^{(w)}} \le \sigma_{c^{(w)}}$），由并集界与 Markov 不等式亦得退出项上界 $\Prob(G \cap \Aev_{t,n}^c) \le (\sigma_{c^{(w)}}^2 / \rho_{\cert}^2) \sum_{r=1}^n q_r^2$。各界的实际紧致性需在留出回合中核验。

@@ -1,0 +1,79 @@
+\section{理论分析}
+\label{sec:theory}
+
+物理安全要求每个采样时刻均满足 $h_{i,j,t}\le0$。本文考察在同一物理安全要求下，哪些局部下降条件可以放宽，以及同一个体可以连续让步多久。以下比较使用相同的证书和轨迹，区分环境反馈 $h_{i,j,t}>0$（实际违规）与 $r_{i,j,t}>0$（局部下降条件未满足）。
+
+\begin{assumption}[固定轨迹与完整窗口]
+\label{assump:standing}
+裕度序列 $\{s_{i,j,t}\}$ 来自同一连续回合（无中途重置），由同一冻结安全网络按一致记忆时序查询；涉及恢复窗口的起点均满足 $t+H+1 < T$（不含自举终点），且 $a = 1 - \alpha\dt \in (0,1)$。
+\end{assumption}
+
+\subsection{组合补偿的集合不变性与团队裕度下界}
+
+\begin{proposition}[证书安全集正不变性与团队总裕度下界]
+\label{prop:compose-invariance}
+在假设~\ref{assump:standing} 下，设 $z_t \in \SafeSet$。若连续 $n \ge 1$ 步转移 $u \to u+1$（$u=t,\ldots,t+n-1$）均满足组合补偿条件（定义~\ref{def:compose}），则对所有 $k \in \{0,\ldots,n\}$ 有 $z_{t+k} \in \SafeSet$，且对每类约束 $j$ 有
+\begin{equation}
+  S_{j,t+n} \ge a^n S_{j,t}.
+  \label{eq:team-decay}
+\end{equation}
+\end{proposition}
+
+证明见附录~\ref{app:main-proofs}。团队总量条件限制全队裕度的衰减速度，个体非负条件保证每个智能体留在证书安全集内。即使队友的富余足以覆盖某个个体的全部缺口，该个体仍须满足自身的安全边界。
+
+\subsection{逐步物理安全与允许的让步幅度}
+
+记 $\delta_{i,j,u}=\pos{h_{i,j,u}-v_{i,j,u}}$ 为证书低估误差。由定义，$h_{i,j,u}\le\delta_{i,j,u}-s_{i,j,u}$。因此，从证书安全推到物理安全，需要控制证书对实际风险的低估。
+
+\begin{theorem}[共同安全边界下的局部放宽]
+\label{thm:physical}
+固定一类约束，省去 $j$。设对所比较的全部轨迹及采样时刻，$\delta_{i,u}\le\varepsilon_i$。为每个个体选取安全裕度下界 $b_i\ge0$，满足下列条件之一：
+\begin{enumerate}
+\item $b_i\ge\varepsilon_i$；
+\item 已知 $h_{i,u}>0\Rightarrow h_{i,u}\ge m_i>0$，且 $\varepsilon_i-b_i<m_i$。
+\end{enumerate}
+若初始 $s_{i,0}\ge b_i$，且每步均满足
+\begin{equation}
+ \sum_i r_{i,u}\le0,\qquad r_{i,u}\le a s_{i,u}-b_i\quad(\forall i),
+ \label{eq:physical-budget}
+\end{equation}
+则每个采样时刻均有 $h_{i,u}\le0$。在其余个体的残差给定时，个体 $i$ 可以让步的精确范围为
+\begin{equation}
+ 0<r_{i,u}\le\min\Big\{a s_{i,u}-b_i,\;-\sum_{\ell\ne i}r_{\ell,u}\Big\},
+\end{equation}
+其中假定其余个体均满足各自的裕度下界。
+\end{theorem}
+\begin{proof}
+代入 $r_{i,u}=a s_{i,u}-s_{i,u+1}$，式~\eqref{eq:physical-budget} 等价于团队总量条件和 $s_{i,u+1}\ge b_i$。连同初值，每步均有 $h_{i,u}\le\varepsilon_i-b_i$。第一种情形直接给出 $h_{i,u}\le0$，第二种情形排除了 $h_{i,u}\ge m_i$。将总量条件移项并与个体条件取交集即得让步范围。
+\end{proof}
+
+当 $b_i=0$ 时，式~\eqref{eq:physical-budget} 即为组合补偿条件。若实际违规反馈有正下限 $m_i$，则 $\varepsilon_i<m_i$ 足以将证书安全推至物理安全。这里必须严格小于，因为 $s_{i,u}=0$ 与 $h_{i,u}=m_i$ 可以同时成立，此时低估误差恰为 $m_i$。若需预留 $b_i>0$ 的裕度，则须额外检查每步转移，当前训练未强制实施这一条件。
+
+\subsection{同一安全边界下的轨迹比较与让步时限}
+
+在同一长度的轨迹上，对所有方法均要求每个采样时刻、每类约束满足上述 $s_{i,j,u}\ge b_{i,j}$。记 $\mathcal D_b$ 为每步满足原局部条件的轨迹集，$\mathcal C_b$ 为每步满足组合补偿的轨迹集，$\mathcal R_b(H)$ 为 $\mathcal C_b$ 中在每个完整窗口起点均满足恢复条件的轨迹集。记 $\mathcal P$ 为逐步物理安全的轨迹集。
+
+\begin{theorem}[安全轨迹包含关系与连续让步上界]
+在定理~\ref{thm:physical} 的误差条件下，
+\[
+ \mathcal D_b=\mathcal R_b(0)\subseteq\mathcal R_b(H)
+ \subseteq\mathcal C_b\subseteq\mathcal P .
+\]
+在 $\mathcal R_b(H)$ 内，同一个体对同一类约束连续违反局部下降条件的转移至多有 $H$ 步。
+\end{theorem}
+\begin{proof}
+逐个体的 $r_{i,j,u}\le0$ 蕴含总量条件，且首步已达标。$H=0$ 时恢复只能在首步完成。其余包含关系由定义和定理~\ref{thm:physical} 得到。若从 $t$ 起连续 $H+1$ 步均有 $r_u>0$，则对每个 $1\le d\le H+1$，
+\[
+ s_{t+d}<a^d s_t\le a s_t .
+\]
+于是整个窗口都未达到起点目标，与式~\eqref{eq:recovery} 矛盾。
+\end{proof}
+
+\paragraph{严格包含与恢复要求}
+在例~\ref{ex:two-agent} 中，取不超过两条轨迹各自最低裕度的共同下界，并假设满足定理~\ref{thm:physical} 的误差条件。令两条轨迹在图示末步后保持各自的裕度。对任意 $H\ge1$，轨迹 2 属于 $\mathcal R_b(H)\setminus\mathcal D_b$，轨迹 1 属于 $\mathcal C_b\setminus\mathcal R_b(H)$。轨迹 1 在让步后每步都满足局部下降条件，却始终未恢复到让步前设定的目标。由此可见，仅限制连续让步的步数不足以保证恢复。
+
+因此，$\mathcal D_b\subseteq\mathcal R_b(H)\subseteq\mathcal C_b$ 中的两处包含在抽象证书序列上均可严格成立。具体系统能否实现新增轨迹取决于动力学和策略。窗口等价性及训练缺口的推导见附录~\ref{app:windows}。
+
+\begin{remark}[保证的适用范围]
+逐步安全依赖共同的证书误差条件与实际执行的每步转移。$H$ 只限制局部让步，后续恢复无法抵消先前的物理违规。训练中使用环境反馈和回顾性门控不能保证部署时自动满足这些前提，也未覆盖相邻采样时刻之间的运动。仅有二阶矩控制时的概率界见附录~\ref{app:prob}。
+\end{remark}

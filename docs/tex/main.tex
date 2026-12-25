@@ -1,0 +1,96 @@
+\documentclass[journal]{IEEEtran}
+
+% === 中文支持（保留 IEEEtran 原生双栏版式与紧凑间距） ===
+\usepackage[UTF8,scheme=plain]{ctex}
+
+% === 数学、定理与引用 ===
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{bm}
+\usepackage{cite}
+\usepackage{booktabs}
+\usepackage{enumitem}
+
+% === 绘图与算法 ===
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\floatname{algorithm}{算法}
+\renewcommand{\algorithmicrequire}{\textbf{输入：}}
+\renewcommand{\algorithmicensure}{\textbf{输出：}}
+
+\usepackage[
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=green!45!black,
+  urlcolor=blue!60!black
+]{hyperref}
+
+% === 中文正体定理环境（紧凑间距） ===
+\newtheoremstyle{ieecn}
+  {4pt}{4pt}{\normalfont}{}{\bfseries}{。}{0.45em}{}
+\theoremstyle{ieecn}
+\newtheorem{theorem}{定理}
+\newtheorem{proposition}{命题}
+\newtheorem{lemma}{引理}
+\newtheorem{corollary}{推论}
+\newtheorem{definition}{定义}
+\newtheorem{assumption}{假设}
+\newtheorem{example}{例}
+
+\theoremstyle{remark}
+\newtheorem{remark}{注}
+\renewcommand{\proofname}{\textbf{证明}}
+
+% === 列表紧凑化 ===
+\setlist[enumerate]{leftmargin=1.5em,itemsep=1pt,topsep=2pt,parsep=0pt}
+\setlist[itemize]{leftmargin=1.5em,itemsep=1pt,topsep=2pt,parsep=0pt}
+
+% === 方法命名宏（便于统一替换） ===
+\newcommand{\Method}{CoR-DGPPO}
+\newcommand{\SpatialMethod}{Co-DGPPO}
+
+% === 常用数学记号 ===
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\Ind}{\mathbf{1}}
+\newcommand{\pos}[1]{\left[#1\right]_+}
+\newcommand{\Ltwo}[1]{\left\|#1\right\|_2}
+\newcommand{\SafeSet}{\mathcal{S}}
+\newcommand{\Fset}{\mathcal{F}}
+\newcommand{\Kset}{\mathcal{K}}
+\newcommand{\Aev}{\mathcal{A}}
+\newcommand{\dt}{\Delta t}
+\newcommand{\pre}{\mathrm{pre}}
+\newcommand{\post}{\mathrm{post}}
+\newcommand{\dettag}{\mathrm{det}}
+\newcommand{\mix}{\mathrm{mix}}
+\newcommand{\first}{\mathrm{first}}
+\newcommand{\excess}{\mathrm{excess}}
+\newcommand{\cert}{\mathrm{cert}}
+
+\allowdisplaybreaks[2]
+\emergencystretch=1.5em
+
+\title{面向多智能体安全控制的\\组合补偿与有限步恢复离散图障碍策略优化\\
+{\large 理论框架与方法}}
+\author{}
+
+\begin{document}
+\maketitle
+
+\input{sections/01_preliminaries}
+\input{sections/02_method}
+\input{sections/03_theory}
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\appendices
+\numberwithin{equation}{section}
+\numberwithin{proposition}{section}
+\numberwithin{lemma}{section}
+\input{sections/appendix}
+
+\end{document}

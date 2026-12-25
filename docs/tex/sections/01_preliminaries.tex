@@ -1,0 +1,74 @@
+\section{问题设定与研究动机}
+\label{sec:prelim}
+
+\subsection{多智能体系统与学习安全证书}
+
+考虑 $N$ 个智能体构成的离散时间多智能体系统，步长为 $\dt > 0$，单回合含 $T$ 步转移（$t \in \{0,\ldots,T-1\}$）。系统遵循集中训练、分散执行（CTDE）架构：执行期各智能体仅根据局部图观测 $G_t$ 与 RNN 隐藏状态独立决策；训练期可利用同一回合中全队已采样轨迹构造策略更新信号。
+
+系统需同时满足 $M$ 类安全约束（如智能体间避碰与障碍物避碰），分别以 $i \in \{1,\ldots,N\}$ 与 $j \in \{1,\ldots,M\}$ 索引智能体与约束类型。时刻 $t$ 环境对每类约束返回即时反馈 $h_{i,j,t} \in \R$，$h_{i,j,t} > 0$ 表示发生实际违规。安全证书网络 $V_h$ 相应输出 $M$ 维有符号学习证书 $v_{i,j,t} \in \R$，$v_{i,j,t} \le 0$ 表示证书判定安全~\cite{zhang2025gcbfplus,zhang2025dgppo}。定义个体的\textbf{证书安全裕度}、第 $j$ 类约束的\textbf{团队总裕度}与\textbf{联合证书安全集}：
+\begin{align}
+  s_{i,j,t} &:= -v_{i,j,t}, \qquad
+  S_{j,t} := \sum_{i=1}^N s_{i,j,t}, \label{eq:margin-def} \\
+  \SafeSet &:= \big\{ z_t : s_{i,j,t} \ge 0,\ \forall i,j \big\}, \label{eq:safe-set}
+\end{align}
+其中 $z_t$ 表示时刻 $t$ 的状态与控制器记忆组合。下文在固定单一约束类型或单个智能体推导时，省去相应下标 $j$ 或 $i$。
+
+\subsection{局部一步安全条件与协同困境}
+
+基于离散时间控制障碍函数（CBF）~\cite{ames2017cbf,agrawal2017discrete}，DGPPO~\cite{zhang2025dgppo} 给定衰减率 $\alpha > 0$（设 $0 < \alpha\dt < 1$），记 $a := 1 - \alpha\dt \in (0,1)$，定义局部一步残差与残差率：
+\begin{align}
+  r_{i,j,t} &:= a s_{i,j,t} - s_{i,j,t+1}, \notag \\
+  d_{i,j,t} &:= \frac{r_{i,j,t}}{\dt} = \frac{v_{i,j,t+1} - v_{i,j,t}}{\dt} + \alpha v_{i,j,t}.
+  \label{eq:local-residual}
+\end{align}
+原局部一步安全条件要求所有智能体在每类约束上每步均满足
+\begin{equation}
+  s_{i,j,t+1} \ge a s_{i,j,t} \quad (\text{即 } r_{i,j,t} \le 0,\ d_{i,j,t} \le 0),
+  \label{eq:dgppo-cond}
+\end{equation}
+其中 $a s_{i,j,t}$ 称为起点 $t$ 的\textbf{一步安全目标}。在密集协作场景中，逐个体强制要求~\eqref{eq:dgppo-cond} 易拒绝必要的临时让步；而仅约束团队总量 $S_{j,t+1} \ge a S_{j,t}$ 则可能纵容让步个体长期滞留于低裕度边界，放大持续贴边与碰撞风险。
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=1.08cm, y=1.58cm, >=Stealth, font=\scriptsize]
+  \draw[->] (-0.1, 0) -- (4.25, 0) node[right] {$t$};
+  \draw[->] (0, -0.1) -- (0, 1.38) node[above] {证书裕度 $s$};
+  \foreach \x in {0,1,2,3,4} \draw (\x, 0.035) -- (\x, -0.035) node[below] {$\x$};
+  \foreach \y/\yl in {0/0, 0.2/0.2, 0.7/0.7, 1.0/1.0, 1.2/1.2}
+    \draw (0.045, \y) -- (-0.045, \y) node[left] {$\yl$};
+  \draw[dashed, gray!80] (0, 0.7) -- (4.1, 0.7)
+    node[below left, text=black!75, yshift=-1pt] {目标 $a s_{A,0}=0.7$};
+
+  \draw[teal!75!black, dotted, line width=1pt]
+    (0, 1.0) -- (1, 1.2) -- (4, 1.2);
+  \foreach \x/\y in {0/1.0, 1/1.2, 2/1.2, 3/1.2, 4/1.2}
+    \fill[teal!75!black] (\x, \y) circle (1.7pt);
+  \node[teal!70!black, above] at (2.8, 1.21) {$s_B$（富余 $+0.5$）};
+
+  \draw[blue!75!black, line width=1.1pt]
+    (0, 1.0) -- (1, 0.2) -- (2, 0.8) -- (4, 0.8);
+  \foreach \x/\y in {2/0.8, 3/0.8, 4/0.8}
+    \fill[blue!75!black] (\x, \y) circle (1.8pt);
+  \node[blue!75!black, above right] at (1.92, 0.82) {轨迹 2（\Method{} 接受）};
+
+  \draw[red!75!black, dashed, line width=1.1pt]
+    (1, 0.2) -- (4, 0.2);
+  \foreach \x/\y in {2/0.2, 3/0.2, 4/0.2}
+    \fill[red!75!black] (\x, \y) circle (1.8pt);
+  \node[red!75!black, above right] at (1.92, 0.22) {轨迹 1（仅 \SpatialMethod{} 接受）};
+
+  \fill[black] (0, 1.0) circle (1.9pt);
+  \fill[black] (1, 0.2) circle (1.9pt);
+  \draw[->, orange!85!black, thick] (1, 0.7) -- (1, 0.24)
+    node[midway, left=1.5pt, fill=white, inner sep=0.8pt] {缺口 $0.5$};
+  \draw[->, teal!75!black, thick] (1, 0.7) -- (1, 1.15)
+    node[midway, right=1.5pt, fill=white, inner sep=0.8pt] {富余 $0.5$};
+\end{tikzpicture}
+\caption{双智能体的两条裕度轨迹（$a=0.7$）。两条轨迹的首步相同，随后 $A$ 分别保持低裕度或恢复至起点目标以上。}
+\label{fig:motivating}
+\end{figure}
+
+\begin{example}[相同让步，不同恢复结果]
+\label{ex:two-agent}
+图~\ref{fig:motivating} 中，$A$ 首步未达到局部目标，$B$ 的富余恰好覆盖其缺口。原局部条件拒绝两条轨迹，纯组合补偿则接受两者。轨迹 1 中 $A$ 持续处于低裕度，轨迹 2 中 $A$ 在下一步自行恢复。要区分这两种行为，还需检查让步后的轨迹。
+\end{example}
